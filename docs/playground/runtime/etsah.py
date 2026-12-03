@@ -3445,28 +3445,89 @@ def main() -> None:
     openai = imported_kind.add_parser("openai", help="convert OpenAI function-calling tool JSON")
     openai.add_argument("file")
     sub.add_parser("mcp", help="serve Etsah checks over MCP stdio")
-    guard_cmd = sub.add_parser("guard", help="proxy an MCP server and check each tools/call")
-    guard_cmd.add_argument("--contract", required=True)
-    guard_cmd.add_argument("--agent", default="")
-    guard_cmd.add_argument("--allow-net", action="append", default=None)
-    guard_cmd.add_argument("--deny-net", action="append", default=None)
-    guard_cmd.add_argument("--approval-token", default=None)
-    guard_cmd.add_argument("--approval-key-file", default=None)
-    guard_cmd.add_argument("--nonce-file", default=None)
-    guard_cmd.add_argument("--ledger-file", default=None)
-    guard_cmd.add_argument("--allow-legacy-approval-token", action="store_true")
-    guard_cmd.add_argument("upstream", nargs=argparse.REMAINDER)
-    approve_cmd = sub.add_parser("approve", help="issue a signed one-time approval for one ASK call")
-    approve_cmd.add_argument("--contract", required=True)
-    approve_cmd.add_argument("--gate", required=True)
-    approve_cmd.add_argument("--op", required=True)
-    approve_cmd.add_argument("--approver", required=True)
-    approve_cmd.add_argument("--args", default=None)
-    approve_cmd.add_argument("--args-file", default=None)
-    approve_cmd.add_argument("--ttl", default=None)
-    approve_cmd.add_argument("--expires-at", default=None)
-    approve_cmd.add_argument("--approval-key-file", default=None)
-    approve_cmd.add_argument("--json", action="store_true")
+    guard_cmd = sub.add_parser(
+        "guard",
+        help="proxy an MCP server and check each tools/call",
+        description=(
+            "Proxy an MCP server on stdio and check each tools/call. "
+            "Exit 0 when the proxy session ends. "
+            "Exit 2 when the upstream command is missing, the contract cannot be read, "
+            "or the upstream command cannot be started."
+        ),
+    )
+    guard_cmd.add_argument("--contract", required=True, help="Etsah contract file")
+    guard_cmd.add_argument(
+        "--agent",
+        default="",
+        help="agent allow list to use when the contract declares several",
+    )
+    guard_cmd.add_argument(
+        "--allow-net",
+        action="append",
+        default=None,
+        help="replace the default net allow list (stripe)",
+    )
+    guard_cmd.add_argument(
+        "--deny-net",
+        action="append",
+        default=None,
+        help="host to reject even when it is on the allow list. Repeat the flag for each host",
+    )
+    guard_cmd.add_argument(
+        "--approval-token",
+        default=None,
+        help=(
+            "signed approval for one ASK call; otherwise ETSAH_APPROVAL_TOKEN is read. "
+            "PROUT_APPROVAL_TOKEN is still read. The key is not this value"
+        ),
+    )
+    guard_cmd.add_argument(
+        "--approval-key-file",
+        default=None,
+        help="shared HMAC key file. Otherwise ETSAH_APPROVAL_KEY_FILE or ETSAH_APPROVAL_KEY. PROUT_* is still read",
+    )
+    guard_cmd.add_argument(
+        "--nonce-file",
+        default=None,
+        help="file that records used nonces. Otherwise ETSAH_APPROVAL_NONCE_FILE. PROUT_APPROVAL_NONCE_FILE is still read",
+    )
+    guard_cmd.add_argument(
+        "--ledger-file",
+        default=None,
+        help="file that stores call counts and spend. Otherwise ETSAH_LEDGER_FILE. PROUT_LEDGER_FILE is still read",
+    )
+    guard_cmd.add_argument(
+        "--allow-legacy-approval-token",
+        action="store_true",
+        help="deprecated: forward every ASK when the token is a non-empty string. BLOCK is still not forwarded",
+    )
+    guard_cmd.add_argument("upstream", nargs=argparse.REMAINDER, help="upstream command after --")
+    approve_cmd = sub.add_parser(
+        "approve",
+        help="issue a signed one-time approval for one ASK call",
+        description=(
+            "Issue one token for one ASK call. The token is written to stdout. The key is not written. "
+            "Exit 0 when a token is issued. Exit 2 when the approval cannot be issued."
+        ),
+    )
+    approve_cmd.add_argument("--contract", required=True, help="Etsah contract file. Its audit id is signed")
+    approve_cmd.add_argument("--gate", required=True, help="gate that covers the tool")
+    approve_cmd.add_argument("--op", required=True, help="tool name, such as mail.send_reply")
+    approve_cmd.add_argument("--approver", required=True, help="approver id declared on the gate")
+    approve_cmd.add_argument("--args", default=None, help="JSON object of tool arguments")
+    approve_cmd.add_argument("--args-file", default=None, help="file containing the JSON arguments")
+    approve_cmd.add_argument("--ttl", default=None, help="seconds until expiry, from the current unix second")
+    approve_cmd.add_argument("--expires-at", default=None, help="expiry as a unix time")
+    approve_cmd.add_argument(
+        "--approval-key-file",
+        default=None,
+        help="shared key file. Otherwise ETSAH_APPROVAL_KEY_FILE or ETSAH_APPROVAL_KEY. PROUT_* is still read",
+    )
+    approve_cmd.add_argument(
+        "--json",
+        action="store_true",
+        help="print the claims and the token as one JSON object",
+    )
     args = ap.parse_args()
 
     if args.cmd == "mcp":

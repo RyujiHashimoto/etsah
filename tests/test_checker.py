@@ -564,6 +564,52 @@ class TestCli(unittest.TestCase):
         self.assertIn("even when --allow-net names it too", text)
         self.assertIn("JSON", text)
 
+    def test_guard_and_approve_help_describe_flags_and_exit_codes(self) -> None:
+        script = str(ROOT / "etsah.py")
+        guard = subprocess.run(
+            [sys.executable, script, "guard", "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(guard.returncode, 0, guard.stderr)
+        guard_text = " ".join(guard.stdout.split())
+        self.assertIn("Exit 0 when the proxy session ends", guard_text)
+        self.assertIn("Exit 2 when the upstream command is missing", guard_text)
+        self.assertIn("Etsah contract file", guard_text)
+        self.assertIn("agent allow list to use when the contract declares several", guard_text)
+        self.assertIn("replace the default net allow list (stripe)", guard_text)
+        self.assertIn("host to reject even when it is on the allow list", guard_text)
+        self.assertIn("signed approval for one ASK call", guard_text)
+        self.assertIn("The key is not this value", guard_text)
+        self.assertIn("shared HMAC key file", guard_text)
+        self.assertIn("file that records used nonces", guard_text)
+        self.assertIn("file that stores call counts and spend", guard_text)
+        self.assertIn("BLOCK is still not forwarded", guard_text)
+        self.assertIn("upstream command after --", guard_text)
+
+        approve = subprocess.run(
+            [sys.executable, script, "approve", "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(approve.returncode, 0, approve.stderr)
+        approve_text = " ".join(approve.stdout.split())
+        self.assertIn("Exit 0 when a token is issued", approve_text)
+        self.assertIn("Exit 2 when the approval cannot be issued", approve_text)
+        self.assertIn("The token is written to stdout. The key is not written.", approve_text)
+        self.assertIn("Its audit id is signed", approve_text)
+        self.assertIn("gate that covers the tool", approve_text)
+        self.assertIn("tool name, such as mail.send_reply", approve_text)
+        self.assertIn("approver id declared on the gate", approve_text)
+        self.assertIn("JSON object of tool arguments", approve_text)
+        self.assertIn("file containing the JSON arguments", approve_text)
+        self.assertIn("seconds until expiry, from the current unix second", approve_text)
+        self.assertIn("expiry as a unix time", approve_text)
+        self.assertIn("shared key file. Otherwise ETSAH_APPROVAL_KEY_FILE", approve_text)
+        self.assertIn("print the claims and the token as one JSON object", approve_text)
+
     def _run(self, source: str, *args: str, dedent: bool = True) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sample.etsah"
