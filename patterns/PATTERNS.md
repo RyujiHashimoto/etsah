@@ -112,7 +112,7 @@ app expense_flow
 
 `auth` が `roles` を宣言しているときは、アプリの `policy` とパターンの `data_policy` にある `declassify` のロールがその集合に含まれるかも検査し、含まれなければ `E-POLICY` にする。custom ブロックは実装を信頼するため、`W-POLICY` の警告と `security.json` の `unresolved` に残る。
 
-`build` は `security.json` を出力する。`labels`、パターンごとの `flows`（運ぶラベルを含む）、マージ後の `sinks`、`declassify`、検査に成功した `guarantees`、検査できていない `unresolved`、エラーの有無を示す `verified` を読める。`sinks` はアプリの宣言そのものではなく、アプリ側の exact/wildcard を解決し、パターンが実際に使う sink についてはパターンの要求とアプリの許可の交差を記録する。`guarantees` は各フローが実際に運ぶラベルと、そのフローが使う sink の組だけを対象にし、アプリが受け入れるラベルを「流れない」と誤って保証しない。`automation.effects_slot` を持つ `ai_task` では、動的な `write` を flow に含め、読み取り専用の利用には write sink を要求しない。動的な `net`/`spend` は具体 target がないため、ラベル付きアプリでは `E-POLICY` で fail closed になる。`report.html` にもラベル、sink、declassify、未解決件数を表示する。
+`build` は `security.json` を出力する。`labels`、パターンごとの `flows`（運ぶラベルを含む）、マージ後の `sinks`、`declassify`、検査に成功した `guarantees`、検査できていない `unresolved`、エラーの有無を示す `verified` と、検証が完了したかどうかを示す `complete` を読める。`sinks` はアプリの宣言そのものではなく、アプリ側の exact/wildcard を解決し、パターンが実際に使う sink についてはパターンの要求とアプリの許可の交差を記録する。`guarantees` は各フローが実際に運ぶラベルと、そのフローが使う sink の組だけを対象にし、アプリが受け入れるラベルを「流れない」と誤って保証しない。`automation.effects_slot` を持つ `ai_task` では、動的な `write` を flow に含め、読み取り専用の利用には write sink を要求しない。動的な `net`/`spend` は具体 target がないため、ラベル付きアプリでは `E-POLICY` で fail closed になる。`report.html` にもラベル、sink、declassify、未解決件数と、検証済みだが未解決がある場合の表示をする。
 
 ```bash
 python3 etsahc.py build examples/data_policy.etsah --out build/data_policy

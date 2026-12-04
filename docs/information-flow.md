@@ -946,7 +946,7 @@ app expense_flow
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "ast_hash": "bae8501e8b3f",
   "labels": ["internal", "pii", "secret"],
   "flows": [
@@ -982,11 +982,12 @@ app expense_flow
   "unresolved": [
     "native op stripe.refund declares sends none; its implementation is trusted"
   ],
-  "verified": true
+  "verified": true,
+  "complete": false
 }
 ```
 
-`ast_hash` はパターン層のアプリ仕様（エンティティ、ラベル、パターン、policy）を正規化した SHA-256 の先頭12桁で、契約層の AST ハッシュとは別物である。`flows[].labels` はそのフローが運ぶラベルの集合で、`guarantees` はこのフロー単位のラベルと sink の組だけを対象にする。`sinks` と `declassify` は設計時の schema への追加で、マージ後の実効的な許可・拒否をそのまま読めるようにした。`verified` は `E-POLICY` を含むエラーがないことを示す。警告（custom の未検査など）は `verified: true` のまま `unresolved` に残る。
+`ast_hash` はパターン層のアプリ仕様（エンティティ、ラベル、パターン、policy）を正規化した SHA-256 の先頭12桁で、契約層の AST ハッシュとは別物である。`flows[].labels` はそのフローが運ぶラベルの集合で、`guarantees` はこのフロー単位のラベルと sink の組だけを対象にする。`sinks` と `declassify` は設計時の schema への追加で、マージ後の実効的な許可・拒否をそのまま読めるようにした。`verified` は `E-POLICY` を含むエラーがないことを示す。警告（custom の未検査など）は `verified: true` のまま `unresolved` に残る。`complete` は `verified` が真で、情報フロー検査の対象があり（ラベルが宣言されており）、`unresolved` が空のときに真になる。ラベルが宣言されていないビルドは検査対象外のため `complete` は偽になる。`verified: true` はポリシー違反がないことを示すが、すべての情報の流れを保証したという意味ではない。`complete: true` のときだけ、すべての情報の流れが静的に検査済みである。
 
 `guarantees` は検査に成功した主張、`unresolved` は検査できず宣言を信頼している箇所。人間とAIの両方が、何が保証され、何が保証されていないかを読めるようにする。エラーがあるビルドでは `guarantees` は空になり、`verified` は `false` になる。
 
@@ -1001,9 +1002,9 @@ app expense_flow
 - ラベルバッジ（`pii`、`secret`、`internal`）。
 - sink ごとの許可ラベルと拒否ラベル。
 - `declassify` の一覧（スコープ、ラベル、ロール、理由の有無）。
-- `unresolved` の件数。0件なら「すべてのフローを静的検査済み」と表示する。
+- `unresolved` の件数。0件なら「すべてのフローを静的検査済み」と表示する。`verified` が真で `unresolved` が1件以上なら「検証済み：N 件の未解決事項あり」と表示する。
 
-実装では、`unresolved` が1件以上なら件数と各項目を表示し、0件なら「すべてのフローを静的検査済み」と表示する。custom ブロックは実装を信頼するため、ラベル付きアプリでは `W-POLICY` の警告と `unresolved` の両方に残る。
+実装では、`unresolved` が1件以上なら件数と各項目を表示し、0件なら「すべてのフローを静的検査済み」と表示する。`verified` が真で `unresolved` が1件以上ある場合は、件数の表示に「検証済み：」を付ける。custom ブロックは実装を信頼するため、ラベル付きアプリでは `W-POLICY` の警告と `unresolved` の両方に残る。
 
 ## 11. 実装計画
 

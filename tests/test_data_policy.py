@@ -962,12 +962,13 @@ class TestSecurityJson(unittest.TestCase):
             )
             self.assertEqual(code, 0)
             security = json.loads((out / "security.json").read_text(encoding="utf-8"))
-            self.assertEqual(security["schema_version"], 1)
+            self.assertEqual(security["schema_version"], 2)
             self.assertRegex(security["ast_hash"], r"^[0-9a-f]{12}$")
             self.assertEqual(security["labels"], ["internal", "pii", "secret"])
             self.assertEqual([flow["name"] for flow in security["flows"]], ["crud:Expenses", "approval:Expense"])
             self.assertIn("no pii to emit(audit)", security["guarantees"])
             self.assertTrue(security["verified"])
+            self.assertFalse(security["complete"])
             self.assertTrue(any("custom reimburse" in item for item in security["unresolved"]))
             report = (out / "report.html").read_text(encoding="utf-8")
             self.assertIn("情報フロー", report)
@@ -988,11 +989,110 @@ class TestSecurityJson(unittest.TestCase):
             self.assertEqual(code, 1)
             security = json.loads((out / "security.json").read_text(encoding="utf-8"))
             self.assertFalse(security["verified"])
+            self.assertFalse(security["complete"])
             self.assertEqual(security["guarantees"], [])
             self.assertEqual(
                 security["flows"][0]["sinks"],
                 ["write(approvals)", "notify(manager)", "notify(applicant)", "emit(audit)"],
             )
+
+    def test_build_with_no_unresolved_items_is_complete(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = Path(tmp) / "complete.etsah"
+            spec.write_text(
+                snippet(
+                    """
+                    app complete_demo
+                      stack nextjs
+                      entity Customer
+                        id: Id
+                        email: String @pii
+                      policy
+                        labels pii
+                        sink net(email) accepts pii
+                    """
+                ),
+                encoding="utf-8",
+            )
+            out = Path(tmp) / "out"
+            code = _quiet(
+                etsahc.cmd_build,
+                argparse.Namespace(file=str(spec), registry=str(DEFAULT_REGISTRY), out=str(out)),
+            )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertEqual(security["schema_version"], 2)
+            self.assertTrue(security["verified"])
+            self.assertTrue(security["complete"])
+            self.assertEqual(security["unresolved"], [])
+            manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+            self.assertTrue(manifest["security"]["complete"])
+
+    def test_build_with_unresolved_items_is_verified_but_not_complete(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = Path(tmp) / "partial.etsah"
+            spec.write_text(
+                snippet(
+                    """
+                    app partial_demo
+                      stack nextjs
+                      entity Customer
+                        id: Id
+                        email: String @pii
+                      policy
+                        labels pii
+                        sink net(email) accepts pii
+                      custom refund
+                        why "refund via stripe"
+                        lines 3
+                    """
+                ),
+                encoding="utf-8",
+            )
+            out = Path(tmp) / "out"
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+                code = etsahc.cmd_build(
+                    argparse.Namespace(file=str(spec), registry=str(DEFAULT_REGISTRY), out=str(out))
+                )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertTrue(security["verified"])
+            self.assertFalse(security["complete"])
+            self.assertEqual(len(security["unresolved"]), 1)
+            manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+            self.assertFalse(manifest["security"]["complete"])
+            self.assertIn("verified, 1 unresolved", stdout.getvalue())
+            report = (out / "report.html").read_text(encoding="utf-8")
+            self.assertIn("検証済み：1 件の未解決事項", report)
+
+    def test_build_with_no_labels_is_not_complete(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = Path(tmp) / "plain.etsah"
+            spec.write_text(
+                snippet(
+                    """
+                    app plain_demo
+                      stack nextjs
+                      entity Note
+                        id: Id
+                        title: String
+                    """
+                ),
+                encoding="utf-8",
+            )
+            out = Path(tmp) / "out"
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+                code = etsahc.cmd_build(
+                    argparse.Namespace(file=str(spec), registry=str(DEFAULT_REGISTRY), out=str(out))
+                )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertTrue(security["verified"])
+            self.assertFalse(security["complete"])
+            self.assertEqual(security["unresolved"], [])
+            self.assertIn("information flow: skipped (no labels declared)", stdout.getvalue())
 
     def test_existing_manifest_policies_are_valid(self) -> None:
         registry = load_registry(DEFAULT_REGISTRY)

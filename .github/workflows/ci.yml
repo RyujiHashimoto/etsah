@@ -289,7 +289,7 @@ jobs:
           python3 - <<'PY'
           import json
           security = json.load(open("/tmp/data-policy/security.json", encoding="utf-8"))
-          assert security["schema_version"] == 1
+          assert security["schema_version"] == 2
           assert security["verified"] is True
           assert "pii" in security["labels"]
           assert "no pii to emit(audit)" in security["guarantees"]

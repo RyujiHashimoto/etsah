@@ -2199,8 +2199,10 @@ def render_report(
         if not security.checked:
             unresolved_html = '<div class="sec-muted">ラベルが宣言されていないため、情報フロー検査は対象外。</div>'
         elif security.unresolved:
+            verified = not errors
+            prefix = "検証済み：" if verified else ""
             unresolved_html = (
-                f'<div class="sec-warn">{len(security.unresolved)} 件の未解決事項</div>'
+                f'<div class="sec-warn">{prefix}{len(security.unresolved)} 件の未解決事項</div>'
                 + "".join(f'<div class="sec-row sec-muted">{esc(item)}</div>' for item in security.unresolved)
             )
         else:
@@ -2815,6 +2817,8 @@ def cmd_build(args: argparse.Namespace) -> int:
 
     diags = validate(app, registry)
     security = analyze_security(app, registry)
+    verified = not any(d.severity == "error" for d in diags)
+    complete = bool(security.checked and verified and not security.unresolved)
     arts = expand(app, registry)
     total = sum(a.lines for a in arts)
     spec = spec_lines(text)
@@ -2831,6 +2835,8 @@ def cmd_build(args: argparse.Namespace) -> int:
         )
     else:
         print("information flow: skipped (no labels declared)")
+    if security.checked and verified and not complete:
+        print(f"verified, {len(security.unresolved)} unresolved")
     if diags:
         print()
         for d in diags:
@@ -2847,7 +2853,7 @@ def cmd_build(args: argparse.Namespace) -> int:
     out.mkdir(parents=True, exist_ok=True)
     report = render_report(app, diags, arts, security)
     (out / "report.html").write_text(report, encoding="utf-8")
-    has_errors = any(d.severity == "error" for d in diags)
+    has_errors = not verified
     demo = "" if has_errors else render_demo(app, arts)
     if demo:
         (out / "demo.html").write_text(demo, encoding="utf-8")
@@ -2878,12 +2884,13 @@ def cmd_build(args: argparse.Namespace) -> int:
             "flows": len(security.flows),
             "guarantees": len(security.guarantees),
             "unresolved": len(security.unresolved),
-            "verified": not has_errors,
+            "verified": verified,
+            "complete": complete,
         },
     }
     (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     security_json = {
-        "schema_version": 1,
+        "schema_version": 2,
         "ast_hash": app_hash(app),
         "labels": security.labels,
         "flows": security.flows,
@@ -2891,7 +2898,8 @@ def cmd_build(args: argparse.Namespace) -> int:
         "declassify": security.declassify,
         "guarantees": security.guarantees,
         "unresolved": security.unresolved,
-        "verified": not has_errors,
+        "verified": verified,
+        "complete": complete,
     }
     (out / "security.json").write_text(
         json.dumps(security_json, ensure_ascii=False, indent=2), encoding="utf-8"

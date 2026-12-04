@@ -4,6 +4,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/). Git tags `
 
 ## [Unreleased]
 
+### Added
+
+- `security.json` and the `manifest.json` security object now carry `complete`: true only when the build is verified, information flow was checked (labels declared), and nothing is unresolved. `schema_version` is now 2. The `build` summary line and `report.html` say plainly when a build is verified but not complete (`verified, N unresolved`). `tests/test_data_policy.py` covers no-labels, complete, warning-only, and error builds.
+
 ### Fixed
 
 - CI now runs the `verify` job on Python 3.12 and 3.13 with `fail-fast: false`, and `pyproject.toml` lists a Python 3.13 classifier. The composite action receives the matrix version, so its internal `setup-python` step does not silently fall back to 3.12.
