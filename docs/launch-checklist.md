@@ -192,7 +192,7 @@ Etsah は、AIエージェントが実行前にやってよいことを契約と
 
 この記事は導入だけです。言語の置き換えではなく、既存の実装の上に契約を載せます。
 
-動かし方。Python 3.12。追加のパッケージはありません。
+動かし方。Python 3.12 または 3.13。追加のパッケージはありません。
 
     git clone https://github.com/RyujiHashimoto/etsah.git && cd etsah
     python3 etsah.py check examples/refund_fixed.etsah
