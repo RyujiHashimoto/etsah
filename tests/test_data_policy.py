@@ -1752,11 +1752,11 @@ class TestSecurityJson(unittest.TestCase):
                     status: String
                   entity OvertimeAgreement
                     id: Id
-                    note: String @pii
+                    note: String @secret
                     status: String
                   policy
-                    labels pii, internal
-                    sink notify(payroll_lead) accepts pii, internal
+                    labels pii, internal, secret
+                    sink notify(approver) accepts pii, internal
                     sink emit(audit) accepts internal
                   pattern overtime_agreement OvertimeAgreement
                     entity: OvertimeAgreement
@@ -1768,12 +1768,21 @@ class TestSecurityJson(unittest.TestCase):
                 """
             )
         )
-        security = analyze_security(app, load_registry(DEFAULT_REGISTRY))
+        registry = load_registry(DEFAULT_REGISTRY)
+        errors = [d for d in validate(app, registry) if d.severity == "error"]
+        self.assertEqual(errors, [])
+        security = analyze_security(app, registry)
         self.assertEqual(
             security.flows[0]["sources"],
             ["read(OvertimeAgreement)", "read(Timesheet)"],
         )
-        self.assertIn("pii", security.flows[0]["labels"])
+        # `secret` is not one of the manifest's declared source labels, and the
+        # timesheet fields do not carry it. It can enter the flow only from the
+        # agreement field.
+        self.assertIn("secret", security.flows[0]["labels"])
+        verified = not any(item.severity == "error" for item in security.problems)
+        complete = bool(security.checked and verified and not security.unresolved)
+        self.assertTrue(complete)
 
     def test_optional_entity_slot_outside_sources_is_an_error(self) -> None:
         manifest = _manifest(
@@ -1836,6 +1845,481 @@ class TestSecurityJson(unittest.TestCase):
         )
         covered_errors = [d for d in validate(covered, registry) if d.severity == "error"]
         self.assertEqual(covered_errors, [])
+
+    def test_wildcard_reject_does_not_override_a_concrete_app_accept(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app demo
+                  stack nextjs
+                  entity Timesheet
+                    id: Id
+                    period_key: String @internal
+                    token: String @secret
+                    status: String
+                  policy
+                    labels secret, internal
+                    sink net(*) accepts internal
+                    sink net(email) accepts internal, secret
+                    sink emit(ast_hash) accepts internal
+                  custom collect_open
+                    why "collect"
+                    lines 2
+                  pattern ai_task Collect
+                    entity: Timesheet
+                    trigger: schedule
+                    schedule: 0 9 * * 1
+                    steps: collect_open
+                    effects: read
+                    audience: internal
+                    spend_per_run: 0
+                    spend_per_period: 0
+                    period: weekly
+                    net_per_hour: 0
+                    emit_per_hour: 0
+                    retries: 1
+                    escalate_to: coordinator
+                    idempotency_key: period_key
+                    audit: ast_hash
+                """
+            )
+        )
+        registry = load_registry(DEFAULT_REGISTRY)
+        errors = [d for d in validate(app, registry) if d.severity == "error"]
+        self.assertEqual(errors, [], errors)
+        security = analyze_security(app, registry)
+        self.assertNotIn("secret", security.sinks["net(email)"]["rejects"])
+        self.assertNotIn("no secret to net(email)", security.guarantees)
+        self.assertNotIn("no secret to net(*)", security.guarantees)
+        self.assertTrue(
+            any("net(email)" in item and "secret" in item for item in security.unresolved),
+            security.unresolved,
+        )
+        self.assertFalse(security.unresolved == [] and not security.problems)
+
+    def test_narrowed_sink_does_not_keep_a_wildcard_reject_the_app_accepts(self) -> None:
+        manifest = _manifest(
+            "ping",
+            slots={
+                "entity": {"type": "entity", "required": True},
+                "channel": {"type": "string", "required": True},
+            },
+            effects=["net(channel)"],
+            data_policy={
+                "labels": ["secret", "internal"],
+                "sources": {"entity": ["internal"]},
+                "sinks": {"net(channel)": {"accepts": ["internal"]}},
+                "rejects": {"net(*)": ["secret"]},
+            },
+        )
+        registry = dict(load_registry(DEFAULT_REGISTRY))
+        registry["ping"] = manifest
+        app = parse_app(
+            snippet(
+                """
+                app demo
+                  stack nextjs
+                  entity User
+                    id: Id
+                    token: String @secret
+                    note: String @internal
+                  policy
+                    labels secret, internal
+                    sink net(*) accepts internal
+                    sink net(email) accepts internal, secret
+                    sink net(slack) accepts internal
+                  pattern ping User
+                    entity: User
+                    channel: email
+                """
+            )
+        )
+        errors = [d for d in validate(app, registry) if d.severity == "error"]
+        self.assertEqual(errors, [])
+        security = analyze_security(app, registry)
+        self.assertEqual(security.sinks["net(email)"]["accepts"], ["internal"])
+        self.assertNotIn("secret", security.sinks["net(email)"]["rejects"])
+        self.assertNotIn("no secret to net(email)", security.guarantees)
+        self.assertNotIn("no secret to net(*)", security.guarantees)
+        self.assertIn("no secret to net(slack)", security.guarantees)
+        self.assertIn("secret", security.sinks["net(slack)"]["rejects"])
+        self.assertTrue(
+            any("not enforced" in item and "net(email)" in item for item in security.unresolved),
+            security.unresolved,
+        )
+
+    def test_app_wildcard_reject_still_reaches_a_concrete_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app demo
+                  stack nextjs
+                  entity User
+                    id: Id
+                    email: Email @pii
+                    token: String @secret
+                    note: String @internal
+                  policy
+                    labels pii, secret, internal
+                    sink write(User) accepts pii, internal
+                    sink net(*) rejects secret
+                    sink net(slack) accepts internal
+                  pattern crud Users
+                    entity: User
+                    access: employee
+                    search: [id]
+                    paginate: 20
+                """
+            )
+        )
+        security = analyze_security(app, load_registry(DEFAULT_REGISTRY))
+        self.assertIn("secret", security.sinks["net(slack)"]["rejects"])
+        self.assertIn("no secret to net(*)", security.guarantees)
+        self.assertIn("no secret to net(slack)", security.guarantees)
+
+    def test_accepted_payload_label_is_in_the_sink_report(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app assignment_flow
+                  stack nextjs
+                  entity Ticket
+                    id: Id
+                    subject: String @internal
+                    owner_id: Id @pii
+                  policy
+                    labels pii, internal
+                    sink write(Ticket) accepts pii, internal
+                    sink emit(audit) accepts pii, internal
+                  pattern assignment Ticket
+                    entity: Ticket
+                    assignee: owner_id
+                """
+            )
+        )
+        registry = load_registry(DEFAULT_REGISTRY)
+        errors = [d for d in validate(app, registry) if d.severity == "error"]
+        self.assertEqual(errors, [])
+        security = analyze_security(app, registry)
+        self.assertIn("pii", security.sinks["emit(audit)"]["accepts"])
+        self.assertNotIn("no pii to emit(audit)", security.guarantees)
+
+    def test_resolved_sink_rejects_embedded_wildcard_and_bad_target(self) -> None:
+        manifest = _manifest(
+            "ping",
+            slots={
+                "entity": {"type": "entity", "required": True},
+                "channel": {"type": "string", "required": True},
+            },
+            effects=["net(channel)"],
+            data_policy={
+                "labels": ["internal"],
+                "sources": {"entity": ["internal"]},
+                "sinks": {"net(channel)": {"accepts": ["internal"]}},
+                "rejects": {},
+            },
+        )
+        registry = dict(load_registry(DEFAULT_REGISTRY))
+        registry["ping"] = manifest
+        for value in ("em*", "not a host"):
+            with self.subTest(value=value):
+                app = parse_app(
+                    snippet(
+                        f"""
+                        app demo
+                          stack nextjs
+                          entity User
+                            id: Id
+                            note: String @internal
+                          policy
+                            labels internal
+                            sink net(*) accepts internal
+                          pattern ping User
+                            entity: User
+                            channel: {value}
+                        """
+                    )
+                )
+                errors = [d for d in validate(app, registry) if d.severity == "error"]
+                self.assertTrue(
+                    any("does not name a concrete target" in error.message for error in errors),
+                    errors,
+                )
+                security = analyze_security(app, registry)
+                self.assertNotIn(f"net({value})", security.sinks)
+                verified = not any(item.severity == "error" for item in security.problems)
+                complete = bool(security.checked and verified and not security.unresolved)
+                self.assertFalse(complete)
+        concrete = parse_app(
+            snippet(
+                """
+                app demo
+                  stack nextjs
+                  entity User
+                    id: Id
+                    note: String @internal
+                  policy
+                    labels internal
+                    sink net(*) accepts internal
+                  pattern ping User
+                    entity: User
+                    channel: email
+                """
+            )
+        )
+        security = analyze_security(concrete, registry)
+        self.assertEqual(security.sinks["net(email)"]["accepts"], ["internal"])
+        self.assertEqual(
+            [d for d in validate(concrete, registry) if d.severity == "error"],
+            [],
+        )
+
+    def test_field_source_does_not_cover_the_whole_entity(self) -> None:
+        manifest = _manifest(
+            "ping",
+            slots={
+                "entity": {"type": "entity", "required": True},
+                "other": {"type": "entity", "required": False},
+            },
+            effects=["read(entity)"],
+            data_policy={
+                "labels": ["pii", "internal"],
+                "sources": {"entity.email": ["pii"]},
+                "sinks": {"emit(audit)": {"accepts": ["internal"]}},
+            },
+        )
+        registry = dict(load_registry(DEFAULT_REGISTRY))
+        registry["ping"] = manifest
+        app = parse_app(
+            snippet(
+                """
+                app demo
+                  stack nextjs
+                  entity User
+                    id: Id
+                    email: Email @pii
+                    note: String @internal
+                  policy
+                    labels pii, internal
+                    sink emit(audit) accepts internal
+                  pattern ping User
+                    entity: User
+                    other: User
+                """
+            )
+        )
+        errors = [d for d in validate(app, registry) if d.severity == "error"]
+        self.assertTrue(
+            any("entity slot 'other'" in error.message and "User" in error.message for error in errors),
+            errors,
+        )
+
+    def test_configuration_slot_is_not_a_carried_field(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app refund_flow
+                  stack nextjs
+                  entity Order
+                    id: Id
+                    total: Money @pii
+                    status: String @internal
+                  policy
+                    labels pii, internal
+                    sink write(payments) accepts pii, internal
+                    sink net(total) accepts internal
+                    sink emit(audit) accepts internal
+                  pattern refund Orders
+                    entity: Order
+                    payment: total
+                    max: total
+                """
+            )
+        )
+        registry = load_registry(DEFAULT_REGISTRY)
+        errors = [d for d in validate(app, registry) if d.severity == "error"]
+        self.assertFalse(any("carries" in error.message for error in errors), errors)
+        self.assertEqual(errors, [])
+
+    def test_digit_leading_sink_is_concrete(self) -> None:
+        manifest = _manifest(
+            "ping",
+            slots={
+                "entity": {"type": "entity", "required": True},
+                "channel": {"type": "string", "required": True},
+            },
+            effects=["net(channel)"],
+            data_policy={
+                "labels": ["secret", "internal"],
+                "sources": {"entity": ["internal"]},
+                "sinks": {"net(channel)": {"accepts": ["internal"]}},
+                "rejects": {"net(*)": ["secret"]},
+            },
+        )
+        registry = dict(load_registry(DEFAULT_REGISTRY))
+        registry["ping"] = manifest
+        app = parse_app(
+            snippet(
+                """
+                app demo
+                  stack nextjs
+                  entity User
+                    id: Id
+                    token: String @secret
+                    note: String @internal
+                  policy
+                    labels secret, internal
+                    sink net(*) accepts internal
+                    sink net(123.example) accepts internal, secret
+                  pattern ping User
+                    entity: User
+                    channel: 123.example
+                """
+            )
+        )
+        errors = [d for d in validate(app, registry) if d.severity == "error"]
+        self.assertEqual(errors, [])
+        security = analyze_security(app, registry)
+        self.assertNotIn("secret", security.sinks["net(123.example)"]["rejects"])
+        self.assertFalse(
+            any("accepts and rejects" in item.message for item in security.problems),
+            security.problems,
+        )
+        self.assertTrue(
+            any("net(123.example)" in item and "secret" in item for item in security.unresolved),
+            security.unresolved,
+        )
+
+    def test_wildcard_accept_does_not_hide_a_concrete_block(self) -> None:
+        manifest = _manifest(
+            "ping",
+            slots={
+                "entity": {"type": "entity", "required": True},
+                "channel": {"type": "string", "required": True},
+            },
+            effects=["net(channel)"],
+            data_policy={
+                "labels": ["secret", "internal"],
+                "sources": {"entity": ["internal"]},
+                "sinks": {"net(channel)": {"accepts": ["internal"]}},
+                "rejects": {"net(*)": ["secret"]},
+            },
+        )
+        registry = dict(load_registry(DEFAULT_REGISTRY))
+        registry["ping"] = manifest
+        app = parse_app(
+            snippet(
+                """
+                app demo
+                  stack nextjs
+                  entity User
+                    id: Id
+                    token: String @secret
+                    note: String @internal
+                  policy
+                    labels secret, internal
+                    sink net(*) accepts internal, secret
+                    sink net(slack) accepts internal
+                  pattern ping User
+                    entity: User
+                    channel: slack
+                """
+            )
+        )
+        errors = [d for d in validate(app, registry) if d.severity == "error"]
+        self.assertEqual(errors, [])
+        security = analyze_security(app, registry)
+        self.assertIn("secret", security.sinks["net(slack)"]["rejects"])
+        self.assertNotIn("secret", security.sinks["net(*)"]["rejects"])
+        self.assertIn("no secret to net(slack)", security.guarantees)
+        self.assertNotIn("no secret to net(*)", security.guarantees)
+        self.assertTrue(
+            any("net(*)" in item and "secret" in item for item in security.unresolved),
+            security.unresolved,
+        )
+
+    def test_carried_slot_must_name_a_field(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app assignment_flow
+                  stack nextjs
+                  entity Ticket
+                    id: Id
+                    owner_id: Id @pii
+                    subject: String @internal
+                  policy
+                    labels pii, internal
+                    sink write(Ticket) accepts pii, internal
+                    sink emit(audit) accepts internal
+                  pattern assignment Ticket
+                    entity: Ticket
+                    assignee: owner_typo
+                """
+            )
+        )
+        registry = load_registry(DEFAULT_REGISTRY)
+        errors = [d for d in validate(app, registry) if d.severity == "error"]
+        self.assertTrue(
+            any("owner_typo" in error.message and "assignee" in error.message for error in errors),
+            errors,
+        )
+        security = analyze_security(app, registry)
+        verified = not any(item.severity == "error" for item in security.problems)
+        complete = bool(security.checked and verified and not security.unresolved)
+        self.assertFalse(complete)
+
+    def test_carried_field_label_enters_the_flow(self) -> None:
+        manifest = _manifest(
+            "ping",
+            slots={"note": {"type": "string", "required": True, "carries": True}},
+            effects=["emit(audit)"],
+            data_policy={
+                "labels": ["pii", "secret"],
+                "sources": {"entity.email": ["pii"]},
+                "sinks": {"emit(audit)": {"accepts": ["pii", "secret"]}},
+            },
+        )
+        registry = dict(load_registry(DEFAULT_REGISTRY))
+        registry["ping"] = manifest
+        app = parse_app(
+            snippet(
+                """
+                app demo
+                  stack nextjs
+                  entity Ticket
+                    id: Id
+                    email: Email @pii
+                    note: String @secret
+                  policy
+                    labels pii, secret
+                    sink emit(audit) accepts pii, secret
+                  pattern ping Ticket
+                    note: note
+                """
+            )
+        )
+        registry_errors = [d for d in validate(app, registry) if d.severity == "error"]
+        self.assertEqual(registry_errors, [])
+        security = analyze_security(app, registry)
+        flow = security.flows[0]
+        self.assertIn("read(Ticket.email)", flow["sources"])
+        self.assertIn("read(Ticket.note)", flow["sources"])
+        self.assertIn("secret", flow["labels"])
+        self.assertIn("secret", security.sinks["emit(audit)"]["accepts"])
+
+    def test_carries_must_be_true_on_a_string_slot(self) -> None:
+        manifest = _manifest(
+            "demo",
+            slots={"entity": {"type": "entity", "required": True, "carries": False}},
+            data_policy={
+                "labels": ["pii"],
+                "sources": {"entity": ["pii"]},
+                "sinks": {},
+            },
+        )
+        errors = validate_manifest(manifest)
+        self.assertTrue(any("carries must be true" in error for error in errors), errors)
 
 
 if __name__ == "__main__":

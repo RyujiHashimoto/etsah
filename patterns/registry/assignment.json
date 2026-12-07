@@ -17,6 +17,7 @@
     "assignee": {
       "type": "string",
       "required": true,
+      "carries": true,
       "desc": "担当者の識別子を保持する項目"
     }
   },
