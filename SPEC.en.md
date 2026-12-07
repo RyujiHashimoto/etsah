@@ -156,7 +156,22 @@ When a program has a task, `check` prints the trigger, effects, gate, retry, key
 - Binary operators: `+`, `-`, `*`, `/`, `==`, `<=`, `<`, `>`, `>=`, `&&`, `||`.
 - Unary `!`. In the AST this is a unary node, separate from binary operators.
 
-Built-in types are `Int`, `Decimal`, `Date`, `String`, and `Bool`. `Money` stays an opaque type, handled by the user's declarations and by the rules for mixing it with `Int`.
+Built-in types are `Int`, `Decimal`, `Date`, `String`, `Bool`, and `List`. A type argument is written `List<Decimal>`. `Money` stays an opaque type, handled by the user's declarations and by the rules for mixing it with `Int`.
+
+Pure built-ins. None of them has an effect:
+
+- `length(xs: List<Decimal>) -> Int`
+- `sum(xs: List<Decimal>) -> Decimal`
+- `mean(xs: List<Decimal>) -> Decimal`
+- `variance(xs: List<Decimal>) -> Decimal`. Sample variance, divisor `n - 1`. It is not evaluated when `n < 2`.
+- `sqrt(x: Decimal) -> Decimal`
+- `abs(x: Decimal) -> Decimal`
+- `student_t_p(t: Decimal, df: Decimal) -> Decimal`. Two-sided Student t probability, `P(|T| > |t|) = I_x(df/2, 1/2)` with `x = df / (df + t^2)`. The regularized incomplete beta is a float64 Lentz continued fraction. The result is the decimal form of that float.
+- `student_t_crit(df: Decimal) -> Decimal`. The positive t whose two-sided probability is 0.05, by bisection until the probability is within 1e-12. This is the factor for a 95% confidence interval.
+- `warn_list(flag: Bool, code: String) -> List<String>`. `[code]` when `flag` is true, otherwise empty.
+- `prepare_windows(series: List<Point>, start_date: Date, pre_days: Int, post_days: Int) -> WindowCut`. Sorts by date, rejects a duplicate date, and drops nulls that fall inside the window (`excluded` counts those nulls). The window is inclusive calendar days: `pre` is `[start - pre_days, start - 1]` and `post` is `[start, start + post_days - 1]`. `-1` leaves that side uncut. Points are not resampled. The calling program declares `Point` as `date: Date` and `value: Decimal`, and `WindowCut` as `error: String`, `excluded: Int`, `pre: List<Decimal>`, and `post: List<Decimal>`.
+
+The before/after means, difference, change rate, Welch t, degrees of freedom, p-value, and confidence interval are written in a flow that calls these functions. That flow is `examples/intervention_effect.etsah`. When either side has fewer than 6 points, the flow warns `small_sample`: a t-test on a short series is unreliable, and a before/after gap is not evidence of a cause. Sample standard deviation, t, degrees of freedom, p, and the confidence interval are not computed when either side has fewer than 2 points.
 
 Literal forms:
 

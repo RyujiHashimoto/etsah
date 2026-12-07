@@ -1,0 +1,93 @@
+# Before/after intervention effect. Fictional series only.
+# prepare_windows sorts, drops nulls, and cuts calendar days. Etsah has no loop.
+# This flow computes the means, sample sds, difference, change rate, Welch t,
+# Welch–Satterthwaite df, two-sided p, and 95% CI.
+# small_sample warns when either side has fewer than 6 points. A t-test on a
+# short monthly series is unreliable, and a before/after gap is not a cause.
+
+type Point {
+  date: Date
+  value: Decimal
+}
+
+type WindowCut {
+  error: String
+  excluded: Int
+  pre: List<Decimal>
+  post: List<Decimal>
+}
+
+type EffectReport {
+  error: String
+  excluded: Int
+  pre_n: Int
+  pre_mean: Decimal
+  pre_sd: Decimal
+  post_n: Int
+  post_mean: Decimal
+  post_sd: Decimal
+  diff: Decimal
+  change_rate_pct: Decimal
+  change_rate_reason: String
+  t: Decimal
+  df: Decimal
+  p: Decimal
+  ci_low: Decimal
+  ci_high: Decimal
+  label: String
+  not_computed: String
+  stats: String
+  warnings: List<String>
+}
+
+op effect_report(error: String, excluded: Int, pre_n: Int, pre_mean: Decimal, pre_sd: Decimal, post_n: Int, post_mean: Decimal, post_sd: Decimal, diff: Decimal, change_rate_pct: Decimal, change_rate_reason: String, t: Decimal, df: Decimal, p: Decimal, ci_low: Decimal, ci_high: Decimal, label: String, not_computed: String, stats: String, warnings: List<String>) -> EffectReport
+  doc "Pack the numbers this flow already computed. No arithmetic."
+  impl native
+
+flow intervention_effect(series: List<Point>, start_date: Date, pre_days: Int, post_days: Int) -> EffectReport
+  doc "Welch before/after effect. pre_days or post_days of -1 means that side is not windowed."
+  let cut = prepare_windows(series, start_date, pre_days, post_days)
+  if cut.error != ""
+    return effect_report(cut.error, 0, 0, 0.0, 0.0, 0, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0, 0.0, "", "", "none", warn_list(false, "small_sample"))
+  let pre_n = length(cut.pre)
+  let post_n = length(cut.post)
+  let warnings = warn_list(pre_n < 6 || post_n < 6, "small_sample")
+  if pre_n < 1 || post_n < 1
+    return effect_report("", cut.excluded, pre_n, 0.0, 0.0, post_n, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0, 0.0, "", "insufficient_points", "none", warnings)
+  let pre_mean = mean(cut.pre)
+  let post_mean = mean(cut.post)
+  let diff = post_mean - pre_mean
+  if pre_n < 2 || post_n < 2
+    if pre_mean == 0
+      return effect_report("", cut.excluded, pre_n, pre_mean, 0.0, post_n, post_mean, 0.0, diff, 0.0, "pre_mean_zero", 0.0, 0.0, 0.0, 0.0, 0.0, "", "insufficient_points", "means", warnings)
+    else
+      return effect_report("", cut.excluded, pre_n, pre_mean, 0.0, post_n, post_mean, 0.0, diff, diff / abs(pre_mean) * 100, "", 0.0, 0.0, 0.0, 0.0, 0.0, "", "insufficient_points", "means", warnings)
+  else
+    let pre_var = variance(cut.pre)
+    let post_var = variance(cut.post)
+    let pre_sd = sqrt(pre_var)
+    let post_sd = sqrt(post_var)
+    if pre_var == 0 && post_var == 0
+      if pre_mean == 0
+        return effect_report("", cut.excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, 0.0, "pre_mean_zero", 0.0, 0.0, 0.0, 0.0, 0.0, "", "zero_variance", "zero_variance", warnings)
+      else
+        return effect_report("", cut.excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, diff / abs(pre_mean) * 100, "", 0.0, 0.0, 0.0, 0.0, 0.0, "", "zero_variance", "zero_variance", warnings)
+    else
+      let se2 = pre_var / pre_n + post_var / post_n
+      let se = sqrt(se2)
+      let t = diff / se
+      let df = se2 * se2 / ((pre_var / pre_n) * (pre_var / pre_n) / (pre_n - 1) + (post_var / post_n) * (post_var / post_n) / (post_n - 1))
+      let p = student_t_p(t, df)
+      let crit = student_t_crit(df)
+      let ci_low = diff - crit * se
+      let ci_high = diff + crit * se
+      if pre_mean == 0
+        if p < 0.05
+          return effect_report("", cut.excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, 0.0, "pre_mean_zero", t, df, p, ci_low, ci_high, "p<0.05", "", "full", warnings)
+        else
+          return effect_report("", cut.excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, 0.0, "pre_mean_zero", t, df, p, ci_low, ci_high, "p>=0.05", "", "full", warnings)
+      else
+        if p < 0.05
+          return effect_report("", cut.excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, diff / abs(pre_mean) * 100, "", t, df, p, ci_low, ci_high, "p<0.05", "", "full", warnings)
+        else
+          return effect_report("", cut.excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, diff / abs(pre_mean) * 100, "", t, df, p, ci_low, ci_high, "p>=0.05", "", "full", warnings)

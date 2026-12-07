@@ -158,7 +158,22 @@ task remind_timesheet(period: Id) -> Bool
 - 二項演算（`+`, `-`, `*`, `/`, `==`, `<=`, `<`, `>`, `>=`, `&&`, `||`）
 - 単項演算（`!`）。ASTでは二項演算とは別の単項ノードとして表す
 
-組み込み型は `Int`、`Decimal`、`Date`、`String`、`Bool`。`Money` は不透明型のまま、利用者の宣言と、`Int` との演算規則で扱う。
+組み込み型は `Int`、`Decimal`、`Date`、`String`、`Bool`、`List`。`List<Decimal>` のように型引数を書ける。`Money` は不透明型のまま、利用者の宣言と、`Int` との演算規則で扱う。
+
+純関数の組み込み（効果はない）:
+
+- `length(xs: List<Decimal>) -> Int`
+- `sum(xs: List<Decimal>) -> Decimal`
+- `mean(xs: List<Decimal>) -> Decimal`
+- `variance(xs: List<Decimal>) -> Decimal`。標本分散で、分母は `n - 1`。`n < 2` では評価しない。
+- `sqrt(x: Decimal) -> Decimal`
+- `abs(x: Decimal) -> Decimal`
+- `student_t_p(t: Decimal, df: Decimal) -> Decimal`。両側のスチューデント t 確率。`P(|T| > |t|) = I_x(df/2, 1/2)`、`x = df / (df + t^2)`。正則化不完全ベータは float64 の連分数（Lentz）で、結果はその float の十進表現である。
+- `student_t_crit(df: Decimal) -> Decimal`。両側確率が 0.05 になる正の t。二分法で、確率の差が 1e-12 以下になるまで探す。95% 信頼区間の係数に使う。
+- `warn_list(flag: Bool, code: String) -> List<String>`。`flag` が真なら `[code]`、偽なら空。
+- `prepare_windows(series: List<Point>, start_date: Date, pre_days: Int, post_days: Int) -> WindowCut`。日付順に並べ、重複日は入力エラー、`null` は窓の中だけ数えて除く。窓は暦日で両端を含む。`pre` は `[start - pre_days, start - 1]`、`post` は `[start, start + post_days - 1]`。`-1` はその側を切らない。再標本化はしない。`Point` は `date: Date` と `value: Decimal`、`WindowCut` は `error: String`、`excluded: Int`、`pre: List<Decimal>`、`post: List<Decimal>` を、呼び出すプログラムが宣言する。
+
+介入前後の平均、差、変化率、Welch の t、自由度、p、信頼区間は、これらの純関数を呼ぶ flow に書く。`examples/intervention_effect.etsah` がそれである。どちらかの側が 6 点未満のとき、flow は `small_sample` を警告する。点数が少ない t 検定は頼りにならず、前後差は因果の証明ではない。標本標準偏差、t、自由度、p、信頼区間は、どちらかが 2 点未満なら計算しない。
 
 リテラルの形:
 

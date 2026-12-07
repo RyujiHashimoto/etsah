@@ -1417,7 +1417,7 @@ def subst(e: Optional[Expr], mapping: dict[str, Expr]) -> Optional[Expr]:
 # Checker
 # ---------------------------------------------------------------------------
 
-BUILTIN_TYPES = {"Int", "String", "Bool", "Date", "Decimal"}
+BUILTIN_TYPES = {"Int", "String", "Bool", "Date", "Decimal", "List"}
 EFFECT_KINDS = {"read", "write", "net", "spend", "emit"}
 # Period boundaries for spend. Not a per-program setting in this slice.
 PERIOD_TIMEZONE = "Asia/Tokyo"
@@ -1465,6 +1465,48 @@ def format_effect(e: tuple[str, str]) -> str:
     return f"{e[0]}({e[1]})"
 
 
+def builtin_ops() -> list[OpDef]:
+    """Pure operations the checker knows. They have no effects.
+
+    ``prepare_windows`` returns ``WindowCut`` and reads ``List<Point>``.
+    Those two record types are declared by the program that calls it.
+    ``length``, ``sum``, ``mean``, and ``variance`` take ``List<Decimal>``.
+    ``student_t_p`` is the two-sided Student t probability.
+    ``student_t_crit`` is the positive t with two-sided probability 0.05.
+    """
+
+    def op(name: str, params: list[tuple[str, str]], ret: str) -> OpDef:
+        return OpDef(
+            name,
+            [(param, TypeRef(typ)) for param, typ in params],
+            TypeRef(ret),
+            doc="pure builtin",
+            native=True,
+        )
+
+    return [
+        op("length", [("xs", "List<Decimal>")], "Int"),
+        op("sum", [("xs", "List<Decimal>")], "Decimal"),
+        op("mean", [("xs", "List<Decimal>")], "Decimal"),
+        op("variance", [("xs", "List<Decimal>")], "Decimal"),
+        op("sqrt", [("x", "Decimal")], "Decimal"),
+        op("abs", [("x", "Decimal")], "Decimal"),
+        op("student_t_p", [("t", "Decimal"), ("df", "Decimal")], "Decimal"),
+        op("student_t_crit", [("df", "Decimal")], "Decimal"),
+        op("warn_list", [("flag", "Bool"), ("code", "String")], "List<String>"),
+        op(
+            "prepare_windows",
+            [
+                ("series", "List<Point>"),
+                ("start_date", "Date"),
+                ("pre_days", "Int"),
+                ("post_days", "Int"),
+            ],
+            "WindowCut",
+        ),
+    ]
+
+
 class Checker:
     def __init__(self, program: Program, allow_net: Optional[list[str]] = None, deny_net: Optional[list[str]] = None):
         self.program = program
@@ -1473,6 +1515,8 @@ class Checker:
         for b in BUILTIN_TYPES:
             self.types.setdefault(b, TypeDef(b, {}, True))
         self.ops = {o.name: o for o in program.ops}
+        for builtin in builtin_ops():
+            self.ops.setdefault(builtin.name, builtin)
         self.flows = {f.name: f for f in program.flows}
         self.allow_net = set(allow_net) if allow_net else {"stripe"}
         self.deny_net = set(deny_net or [])
