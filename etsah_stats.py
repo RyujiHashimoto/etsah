@@ -6,9 +6,11 @@ The two-sided Student t probability is the regularized incomplete beta
     P(|T| > |t|) = I_x(df/2, 1/2),  x = df / (df + t^2)
 
 evaluated in float64 with the Lentz continued fraction (Numerical Recipes).
-``student_t_crit(df)`` is the positive t whose two-sided probability is 0.05,
-found by bisection until the probability is within 1e-12 of 0.05.
-Those two results are returned as ``Decimal`` values of the float64 numbers.
+The beta argument is formed in log space so a huge finite t does not overflow
+to a reported probability of 0. ``student_t_crit(df)`` is the positive t whose
+two-sided probability is 0.05. The bracket is widened until the upper end is
+at most 0.05, then bisected. If that bracket cannot be formed, it raises.
+Those two results are returned as ``Decimal`` values.
 """
 from __future__ import annotations
 
@@ -90,39 +92,79 @@ def regularized_incomplete_beta(x: float, a: float, b: float) -> float:
     return 1.0 - front * _betacf(b, a, 1.0 - x)
 
 
+def _decimal_from_exp(natural_log: float) -> Decimal:
+    """Decimal value of exp(natural_log), including results that underflow float64."""
+    log10 = natural_log / math.log(10.0)
+    power = math.floor(log10)
+    mantissa = 10.0 ** (log10 - power)
+    return Decimal(f"{mantissa:.16e}") * (Decimal(10) ** int(power))
+
+
+def _log_beta_x(t_abs: float, df: float) -> float:
+    """log(df / (df + t^2)) without squaring a huge t into infinity."""
+    if t_abs == 0.0:
+        return 0.0
+    log_t = math.log(t_abs)
+    # t^2 / df overflows float when 2*log(t) - log(df) is large.
+    if 2.0 * log_t - math.log(df) > 700.0:
+        return math.log(df) - 2.0 * log_t
+    return -math.log1p((t_abs * t_abs) / df)
+
+
 def student_t_p(t: Decimal | float, df: Decimal | float) -> Decimal:
-    """Two-sided Student t probability. df must be positive."""
+    """Two-sided Student t probability. df must be positive.
+
+    The usual beta argument ``df / (df + t^2)`` is computed in log space so a
+    huge but finite t does not overflow to a reported probability of 0.
+    """
     df_f = _as_float(df)
     t_f = abs(_as_float(t))
-    if df_f <= 0.0:
-        raise ValueError("student_t_p requires df > 0")
+    if df_f <= 0.0 or not math.isfinite(df_f) or not math.isfinite(t_f):
+        raise ValueError("student_t_p requires finite df > 0 and a finite t")
     if t_f == 0.0:
         return Decimal(1)
-    x = df_f / (df_f + t_f * t_f)
-    p = regularized_incomplete_beta(x, df_f / 2.0, 0.5)
+    log_x = _log_beta_x(t_f, df_f)
+    a = df_f / 2.0
+    if log_x < -700.0:
+        # I_x(a, 1/2) ~ x^a / (a * B(a, 1/2)) when x is too small for float.
+        log_beta = math.lgamma(a) + math.lgamma(0.5) - math.lgamma(a + 0.5)
+        return _decimal_from_exp(a * log_x - math.log(a) - log_beta)
+    x = math.exp(log_x)
+    p = regularized_incomplete_beta(x, a, 0.5)
+    if not math.isfinite(p):
+        raise ValueError("student_t_p did not converge")
     return Decimal(format(p, ".17g"))
 
 
 def student_t_crit(df: Decimal | float) -> Decimal:
-    """Positive t with two-sided probability 0.05. Bisection to 1e-12."""
+    """Positive t with two-sided probability 0.05. Bisection to 1e-12.
+
+    The search expands the upper bound until the probability is at most 0.05.
+    If that bracket cannot be formed, this raises instead of returning a
+    factor that does not give 95% coverage.
+    """
     df_f = _as_float(df)
-    if df_f <= 0.0:
-        raise ValueError("student_t_crit requires df > 0")
+    if df_f <= 0.0 or not math.isfinite(df_f):
+        raise ValueError("student_t_crit requires finite df > 0")
     lo = 0.0
     hi = 1.0
     while student_t_p(hi, df_f) > Decimal("0.05"):
+        if hi > 1e300:
+            raise ValueError("student_t_crit could not bracket a two-sided probability of 0.05")
         hi *= 2.0
-        if hi > 1e6:
-            break
-    for _ in range(80):
+    for _ in range(200):
         mid = (lo + hi) / 2.0
         if student_t_p(mid, df_f) > Decimal(str(_P_TARGET)):
             lo = mid
         else:
             hi = mid
-        if hi - lo < 1e-12:
+        if hi - lo <= max(1e-12, abs(hi) * 1e-12):
             break
-    return Decimal(format((lo + hi) / 2.0, ".17g"))
+    crit = (lo + hi) / 2.0
+    residual = abs(student_t_p(crit, df_f) - Decimal("0.05"))
+    if residual > Decimal("1e-6"):
+        raise ValueError("student_t_crit did not reach a two-sided probability of 0.05")
+    return Decimal(format(crit, ".17g"))
 
 
 def decimal_sum(values: list[Decimal]) -> Decimal:
@@ -139,13 +181,20 @@ def decimal_mean(values: list[Decimal]) -> Decimal:
 
 
 def sample_variance(values: list[Decimal]) -> Decimal:
-    """Unbiased sample variance, divisor n - 1."""
+    """Unbiased sample variance, divisor n - 1.
+
+    Values are shifted by the first observation before the mean is subtracted,
+    so identical large decimals stay exactly zero instead of picking up a
+    rounding residue from the center.
+    """
     n = len(values)
     if n < 2:
         raise ValueError("variance requires at least two values")
-    center = decimal_mean(values)
+    origin = values[0]
+    shifted = [value - origin for value in values]
+    center = decimal_mean(shifted)
     acc = Decimal(0)
-    for value in values:
+    for value in shifted:
         delta = value - center
         acc += delta * delta
     return acc / Decimal(n - 1)

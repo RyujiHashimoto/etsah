@@ -8,12 +8,14 @@ the change rate, and the small-sample warning are the flow.
 """
 from __future__ import annotations
 
+import sys
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from typing import Any, Optional
 
 import etsah_stats
-from etsah import Expr, Program, Stmt
+from etsah import Expr, Parser, Program, Stmt
 
 
 class EvalError(Exception):
@@ -100,6 +102,10 @@ class Interpreter:
         self.ops = {op.name: op for op in program.ops}
 
     def call(self, name: str, args: list[Any]) -> Any:
+        # A declared operation wins, including one that reuses a builtin name.
+        user = self.ops.get(name)
+        if user is not None:
+            return self._call_user(user, args)
         if name == "length":
             return len(args[0])
         if name == "sum":
@@ -126,61 +132,54 @@ class Interpreter:
             return etsah_stats.least_squares(args[0], args[1], args[2])
         if name == "prepare_windows":
             return self._prepare(args)
-        op = self.ops.get(name)
-        if op is None or not op.native:
-            raise EvalError(f"cannot evaluate {name}")
-        return {param: value for (param, _typ), value in zip(op.params, args)}
+        raise EvalError(f"cannot evaluate {name}")
+
+    def _call_user(self, op: Any, args: list[Any]) -> Any:
+        if len(args) != len(op.params):
+            raise EvalError(f"{op.name} expects {len(op.params)} argument(s), got {len(args)}")
+        if op.native:
+            # effect_report only packs values the flow already computed.
+            if op.name == "effect_report" and not op.effects and op.impl is None:
+                return {param: value for (param, _typ), value in zip(op.params, args)}
+            raise EvalError(f"cannot evaluate native operation {op.name}")
+        if op.impl is None:
+            raise EvalError(f"operation {op.name} has no implementation")
+        env = {param: value for (param, _typ), value in zip(op.params, args)}
+        return self.eval_expr(op.impl, env)
 
     def _prepare(self, args: list[Any]) -> dict[str, Any]:
-        cut = etsah_stats.prepare_windows(self.payload)
-        if cut["error"]:
-            return cut
-        series, start, pre_count, post_count, granularity, kpi_kind, direction = args
-        if not self._forwarded(series, start, pre_count, post_count, granularity, kpi_kind, direction):
-            return etsah_stats._error("wiring")
-        return cut
+        """Cut the window from the arguments the flow passed.
 
-    def _forwarded(
-        self,
-        series: Any,
-        start: Any,
-        pre_count: Any,
-        post_count: Any,
-        granularity: Any,
-        kpi_kind: Any,
-        direction: Any,
-    ) -> bool:
-        payload = self.payload
-        if not isinstance(series, list) or not isinstance(start, date):
-            return False
-        if isinstance(pre_count, bool) or isinstance(post_count, bool):
-            return False
-        if not isinstance(pre_count, int) or not isinstance(post_count, int):
-            return False
-        if start.isoformat() != payload.get("start_date"):
-            return False
-        expect_granularity = payload.get("granularity", "day")
-        expect_kpi = payload.get("kpi_kind") or ""
-        expect_direction = payload.get("expected_direction") or ""
-        if granularity != expect_granularity or kpi_kind != expect_kpi or direction != expect_direction:
-            return False
-        window = payload.get("window") if isinstance(payload.get("window"), dict) else {}
-        if not isinstance(window, dict):
-            return False
-        if expect_granularity == "month":
-            expect_pre = window.get("pre_months", -1)
-            expect_post = window.get("post_months", -1)
-        else:
-            expect_pre = window.get("pre_days", -1)
-            expect_post = window.get("post_days", -1)
-        if isinstance(expect_pre, bool) or not isinstance(expect_pre, int):
-            expect_pre = -1
-        if isinstance(expect_post, bool) or not isinstance(expect_post, int):
-            expect_post = -1
-        if pre_count != expect_pre or post_count != expect_post:
-            return False
-        raw = payload.get("series")
-        return isinstance(raw, list) and len(raw) == len(series)
+        Other-initiative dates and data-source dates are not flow arguments.
+        An unreadable start date or an unknown key on the original input is
+        still an input error.
+        """
+        series, start, pre_count, post_count, granularity, kpi_kind, direction = args
+        raw = self.payload
+        if not isinstance(raw, dict):
+            return etsah_stats._error("bad_series")
+        if any(key not in _PAYLOAD_KEYS for key in raw):
+            return etsah_stats._error("unknown_field")
+        if "series" not in raw or "start_date" not in raw:
+            return etsah_stats._error("missing_field")
+        if etsah_stats._parse_date(raw.get("start_date")) is None:
+            return etsah_stats._error("bad_date")
+        built: dict[str, Any] = {"series": series, "start_date": _date_text(start)}
+        if isinstance(granularity, str) and granularity:
+            built["granularity"] = granularity
+        elif granularity not in ("", None):
+            built["granularity"] = granularity
+        if kpi_kind:
+            built["kpi_kind"] = kpi_kind
+        if direction:
+            built["expected_direction"] = direction
+        window = _window_from_args(granularity, pre_count, post_count)
+        if window:
+            built["window"] = window
+        for key in ("other_initiative_starts", "data_source_change_dates"):
+            if key in raw:
+                built[key] = raw[key]
+        return etsah_stats.prepare_windows(built)
 
     def eval_expr(self, expr: Optional[Expr], env: dict[str, Any]) -> Any:
         if expr is None:
@@ -200,6 +199,14 @@ class Interpreter:
             return self.call(expr.name, [self.eval_expr(arg, env) for arg in expr.args])
         if expr.kind == "unary" and expr.name == "!":
             return not self.eval_expr(expr.left, env)
+        if expr.kind == "bin" and expr.name == "&&":
+            if not self.eval_expr(expr.left, env):
+                return False
+            return bool(self.eval_expr(expr.right, env))
+        if expr.kind == "bin" and expr.name == "||":
+            if self.eval_expr(expr.left, env):
+                return True
+            return bool(self.eval_expr(expr.right, env))
         if expr.kind == "bin":
             return self._bin(expr.name, self.eval_expr(expr.left, env), self.eval_expr(expr.right, env))
         raise EvalError(f"cannot evaluate {expr.kind}")
@@ -257,8 +264,12 @@ def _num(value: Any) -> Decimal | int:
 
 
 def _cmp(op: str, left: Any, right: Any) -> bool:
-    if op == "==" and isinstance(left, str) and isinstance(right, str):
-        return left == right
+    if isinstance(left, str) and isinstance(right, str):
+        return {"==": left == right, "<": left < right, ">": left > right, "<=": left <= right, ">=": left >= right}[op]
+    if isinstance(left, bool) or isinstance(right, bool):
+        if op == "==":
+            return bool(left) == bool(right)
+        raise EvalError("bool is not ordered")
     if isinstance(left, date) and isinstance(right, date):
         left_n: Any = left.toordinal()
         right_n: Any = right.toordinal()
@@ -314,9 +325,8 @@ def _arith(op: str, left: Any, right: Any) -> Any:
 def _bind_inputs(payload: dict[str, Any]) -> dict[str, Any]:
     """Arguments for ``intervention_effect``. Invalid payloads still bind.
 
-    Omitted window bounds are ``-1``. ``prepare_windows`` reads the original
-    payload for structural errors and checks that the flow forwarded these
-    arguments.
+    Omitted window bounds are ``-1``. ``prepare_windows`` cuts from these
+    arguments. An unreadable start date on the original input is still an error.
     """
     series = payload.get("series")
     if not isinstance(series, list):
@@ -357,6 +367,61 @@ def _bind_inputs(payload: dict[str, Any]) -> dict[str, Any]:
         "kpi_kind": kpi_kind,
         "expected_direction": direction,
     }
+
+
+_EXAMPLE_NAME = "intervention_effect.etsah"
+_PAYLOAD_KEYS = {
+    "series",
+    "start_date",
+    "window",
+    "granularity",
+    "other_initiative_starts",
+    "data_source_change_dates",
+    "kpi_kind",
+    "expected_direction",
+}
+
+
+def intervention_example_path() -> Path:
+    """Path of the canonical intervention flow.
+
+    A checkout keeps the file at ``examples/intervention_effect.etsah``.
+    An install ships the same file under ``share/etsah/examples/``.
+    """
+    local = Path(__file__).resolve().parent / "examples" / _EXAMPLE_NAME
+    if local.is_file():
+        return local
+    candidates = [Path(sys.prefix) / "share" / "etsah" / "examples" / _EXAMPLE_NAME]
+    candidates.append(Path(__file__).resolve().parent / "share" / "etsah" / "examples" / _EXAMPLE_NAME)
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(f"{_EXAMPLE_NAME} is not installed")
+
+
+def load_intervention_program() -> Program:
+    return Parser(intervention_example_path().read_text(encoding="utf-8")).parse()
+
+
+def _date_text(value: Any) -> Any:
+    if isinstance(value, date):
+        return value.isoformat()
+    return value
+
+
+def _window_from_args(granularity: Any, pre_count: Any, post_count: Any) -> dict[str, Any]:
+    if granularity == "month":
+        pre_key, post_key = "pre_months", "post_months"
+    else:
+        pre_key, post_key = "pre_days", "post_days"
+    window: dict[str, Any] = {}
+    for key, count in ((pre_key, pre_count), (post_key, post_count)):
+        if isinstance(count, int) and not isinstance(count, bool) and count == -1:
+            continue
+        if count is None:
+            continue
+        window[key] = count
+    return window
 
 
 def run_intervention(program: Program, payload: dict[str, Any]) -> dict[str, Any]:

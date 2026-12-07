@@ -141,7 +141,7 @@ task remind_timesheet(period: Id) -> Bool
 6. `retry` は 0 以上 5 以下。尽きたあとは `escalate` の人のロールへ渡す。その引き渡しは agent の `allow` に入れない。エスカレーションが op や agent を指し、その効果が上のゲート対象なら E-POLICY である。
 7. `key` は引数か、引数のフィールドである。冪等の同一性は agent、task、key であり、プログラムのハッシュが変わっても外部効果をやり直す意味は持たせない。ストア自体はまだ無い。
 8. `audit ast_hash` は agent に必須である。監査の同一性は正規化 AST の SHA-256 全64桁（`ast_digest`）である。表示と既存の `ast_hash` は、その先頭12桁のままである。
-9. 承認者は人のロールである。`approver` に agent の名前は書けない。`on_approved` が外部効果の唯一の呼び出しであることまでは、この検査は見ない。
+9. 承認者は人のロールである。`approver` に agent の名前は書けない。`on_approved` は、プログラムが宣言した op の名前である。組み込み名は、同じ名前の op を宣言していない限り、ここには書けない。`on_approved` が外部効果の唯一の呼び出しであることまでは、この検査は見ない。
 
 `net` の宛先が許可リスト（既定は `stripe`）に入っているかは、これまでどおり op のポリシー検査が止める。`policy external` は、その宛先にゲートが要るかである。
 
@@ -155,7 +155,7 @@ task remind_timesheet(period: Id) -> Bool
 
 - 変数、フィールドアクセス（`order.total`）、関数呼び出し（`refund(order, amount)`）
 - リテラル（整数、十進数、日付、文字列、真偽値）
-- 二項演算（`+`, `-`, `*`, `/`, `==`, `<=`, `<`, `>`, `>=`, `&&`, `||`）
+- 二項演算（`+`, `-`, `*`, `/`, `==`, `<=`, `<`, `>`, `>=`, `&&`, `||`）。`&&` と `||` は、左辺で結果が決まらないときだけ右辺を評価する。
 - 単項演算（`!`）。ASTでは二項演算とは別の単項ノードとして表す
 
 組み込み型は `Int`、`Decimal`、`Date`、`String`、`Bool`、`List`。`List<Decimal>` のように型引数を書ける。`Money` は不透明型のまま、利用者の宣言と、`Int` との演算規則で扱う。
@@ -165,16 +165,24 @@ task remind_timesheet(period: Id) -> Bool
 - `length(xs: List<Decimal>) -> Int`
 - `sum(xs: List<Decimal>) -> Decimal`
 - `mean(xs: List<Decimal>) -> Decimal`
-- `variance(xs: List<Decimal>) -> Decimal`。標本分散で、分母は `n - 1`。`n < 2` では評価しない。
+- `variance(xs: List<Decimal>) -> Decimal`。標本分散で、分母は `n - 1`。最初の値を引いてから平均を引くので、同じ大きな十進数が並ぶときの分散は 0 である。`n < 2` では評価しない。
 - `sqrt(x: Decimal) -> Decimal`
 - `abs(x: Decimal) -> Decimal`
-- `student_t_p(t: Decimal, df: Decimal) -> Decimal`。両側のスチューデント t 確率。`P(|T| > |t|) = I_x(df/2, 1/2)`、`x = df / (df + t^2)`。正則化不完全ベータは float64 の連分数（Lentz）で、結果はその float の十進表現である。
-- `student_t_crit(df: Decimal) -> Decimal`。両側確率が 0.05 になる正の t。二分法で、確率の差が 1e-12 以下になるまで探す。95% 信頼区間の係数に使う。
+- `student_t_p(t: Decimal, df: Decimal) -> Decimal`。両側のスチューデント t 確率。`P(|T| > |t|) = I_x(df/2, 1/2)`、`x = df / (df + t^2)`。`x` は対数で作り、巨大でも有限な t を確率 0 にしない。正則化不完全ベータは float64 の連分数（Lentz）で、結果はその float の十進表現である。float で表せないほど小さい確率は、同じベータの小さい x の近似を十進数で返す。
+- `student_t_crit(df: Decimal) -> Decimal`。両側確率が 0.05 になる正の t。上端の確率が 0.05 以下になるまで区間を広げ、その中を二分する。区間を作れないときは値を返さず失敗する。95% 信頼区間の係数に使う。
 - `warn_list(flag: Bool, code: String) -> List<String>`。`flag` が真なら `[code]`、偽なら空。
 - `concat(xs: List<String>, ys: List<String>) -> List<String>`。
 - `reason_codes(few, missing, overlap, source_change, low_count, opposite, within) -> List<String>`。真の旗だけを、この順のコードにする。
 - `least_squares(xs, ys, post_xs: List<Decimal>) -> TrendFit`。事前の点への通常の最小二乗直線と、事後の x への射影の平均。残差標準偏差の分母は `n - 2` で、`n < 3` のときは使わない。
-- `prepare_windows(series: List<Point>, start_date: Date, pre_count: Int, post_count: Int, granularity: String, kpi_kind: String, expected_direction: String) -> WindowCut`。日付順に並べ、重複日は入力エラー、`null` は窓の中だけ数えて除く。再標本化はしない。`granularity` は `day`（既定）か `month`。日次の窓は `window.pre_days` と `window.post_days` で、`pre` は `[start - N, start - 1]`、`post` は `[start, start + N - 1]`。月次の窓は `window.pre_months` と `window.post_months` で、系列の日付は月初（`YYYY-MM-01`）でなければ `not_month_start`。月次の `pre` は開始月の直前 N か月、`post` は開始月を含む N か月。`-1` はその側を切らない。使用範囲の欠月、他施策の開始日、データ源の変更日、2月から4月にかかるかもここで見る。`Point` と `WindowCut` と `TrendFit` は、呼び出すプログラムが宣言する。
+- `prepare_windows(series: List<Point>, start_date: Date, pre_count: Int, post_count: Int, granularity: String, kpi_kind: String, expected_direction: String) -> WindowCut`。切る系列、開始日、日数または月数、粒度、`kpi_kind`、想定方向は、flow が渡した引数である。他施策の開始日とデータ源の変更日は引数にないので、入力のその欄を使う。日付順に並べ、重複日は入力エラー、`null` は窓の中だけ数えて除く。再標本化はしない。`granularity` は `day`（既定）か `month`。日次の窓は `pre_count` と `post_count` を日数として、`pre` は `[start - N, start - 1]`、`post` は `[start, start + N - 1]`。月次は同じ二つを月数として、系列の日付は月初（`YYYY-MM-01`）でなければ `not_month_start`。月次の `pre` は開始月の直前 N か月、`post` は開始月を含む N か月。`-1` はその側を切らない。使用範囲の欠月、他施策の開始日、データ源の変更日、2月から4月にかかるかもここで見る。
+
+純関数の組み込みは、引数のラベルを結果へ運ぶ。`List<Point>` では `Point` のフィールドのラベルも運ぶ。結果のフィールドを読む値は、その結果のラベルを保つ。組み込み呼び出し自体は、その運ばれたラベルでは `E-IFLOW-ARG` にならない。運ばれた値を、ラベルを受け入れない引数や sink へ渡す呼び出しは、これまでどおり拒否する。同じ名前の op を宣言したときは、その op が組み込みに勝つ。
+
+`prepare_windows` を呼ぶプログラムは、次のフィールドを持つ `Point` と `WindowCut` を宣言する。`least_squares` を呼ぶプログラムは、次の `TrendFit` を宣言する。足りない欄、型の違う欄、組み込みが返さない欄は `E-TYPE` である。
+
+- `Point`: `date: Date`、`value: Decimal`
+- `WindowCut`: `error: String`、`excluded: Int`、`pre`、`post`、`pre_x`、`post_x`（いずれも `List<Decimal>`）、`missing`、`overlap`、`source_change`、`seasonal`（いずれも `Bool`）、`missing_months`、`overlap_dates`、`source_change_dates`（いずれも `List<String>`）
+- `TrendFit`: `slope`、`intercept`、`projected_mean`、`residual_sd`（いずれも `Decimal`）、`has_sd: Bool`
 
 介入前後の平均、差、変化率、Welch の t、自由度、p、信頼区間、トレンド調整後の差 `B - P`、その変化率 `(B - P) / |P| * 100`、判定は、これらの純関数を呼ぶ flow に書く。`examples/intervention_effect.etsah` がそれである。生の前後比較と Welch の結果は残す。判定 `verdict` は `effect`、`no_effect`、`insufficient_data` のいずれかで、施策が変化の原因だとは書かない。`insufficient_data` は、前後のどちらかが 3 点未満、月次の欠月、窓内の他施策、窓内のデータ源変更、`kpi_kind` が `count` で前後のどちらかの合計が 10 未満、のときである。それ以外はトレンド調整後の差を見る。想定方向（`up` または `down`。省略時は符号を問わない）へ `|B - P| > 2s` なら `effect`。`s` が 0 のときは 0 でない差を同じように扱う。逆方向に `|B - P| > 2s` なら `no_effect` と `opposite_change`。それ以外は `no_effect` と `within_noise`。どちらかの側が 6 点未満なら `small_sample`、窓が 2月から4月を含めば `seasonal_window` を警告する。点数が少ない t 検定は頼りにならず、前後差は因果の証明ではない。標本標準偏差、t、自由度、p、信頼区間は、どちらかが 2 点未満なら計算しない。
 
@@ -327,7 +335,7 @@ flow masked_tracking(id: Id) -> Bool
   return track_event(masked)
 ```
 
-理由は 1〜200 文字で改行を含まない。許可された `declassify` は `W-DECLASS` として監査ログに残り、ポリシーにない場所・役割・ラベルは `E-DECLASS` になる。レコード全体の `declassify` と契約式（`pre` / `post`）内の `declassify` は拒否する。
+理由は 1〜200 文字で改行を含まない。許可された `declassify` は `W-DECLASS` として監査ログに残り、ポリシーにない場所・役割・ラベルは `E-DECLASS` になる。`in` の場所は、宣言した op か flow である。組み込み名は、同じ名前を宣言していない限り場所にならない（`E-POLICY`）。レコード全体の `declassify` と契約式（`pre` / `post`）内の `declassify` は拒否する。
 
 ### 分岐と暗黙のフロー
 
@@ -363,4 +371,4 @@ if blocked
 
 ### 現時点の限界
 
-分岐は `return` による早期脱出だけで、代入・ループ・例外はない。そのため「分岐の後で変数を更新して合流する」形の暗黙フローは表現できない。ラベル付きのコレクション、ラベル多相、実行時の強制、`declassify` の呼び出し元認証も未実装である。`impl native` の内部は信頼する。つまり、この検査は「宣言された境界を越えた流れ」を止めるものであり、情報の非干渉性を証明するものではない。
+分岐は `return` による早期脱出だけで、代入・ループ・例外はない。そのため「分岐の後で変数を更新して合流する」形の暗黙フローは表現できない。`List` の要素レコードのフィールド・ラベルは、純関数の組み込みの結果と、その結果のフィールド読み出しに載る。リスト値そのものへのラベル注釈、ラベル多相、実行時の強制、`declassify` の呼び出し元認証は未実装である。`impl native` の内部は信頼する。つまり、この検査は「宣言された境界を越えた流れ」を止めるものであり、情報の非干渉性を証明するものではない。

@@ -1529,6 +1529,40 @@ def builtin_ops() -> list[OpDef]:
     ]
 
 
+# Names injected by ``builtin_ops``. A program that declares the same name
+# keeps its own operation; these names are not declared operations.
+_BUILTIN_OP_NAMES = frozenset(item.name for item in builtin_ops())
+
+# Fields ``prepare_windows`` and ``least_squares`` actually return.
+_POINT_FIELDS = {"date": "Date", "value": "Decimal"}
+_WINDOW_FIELDS = {
+    "error": "String",
+    "excluded": "Int",
+    "pre": "List<Decimal>",
+    "post": "List<Decimal>",
+    "pre_x": "List<Decimal>",
+    "post_x": "List<Decimal>",
+    "missing": "Bool",
+    "overlap": "Bool",
+    "source_change": "Bool",
+    "seasonal": "Bool",
+    "missing_months": "List<String>",
+    "overlap_dates": "List<String>",
+    "source_change_dates": "List<String>",
+}
+_TREND_FIELDS = {
+    "slope": "Decimal",
+    "intercept": "Decimal",
+    "projected_mean": "Decimal",
+    "residual_sd": "Decimal",
+    "has_sd": "Bool",
+}
+_BUILTIN_RECORDS = {
+    "prepare_windows": {"Point": _POINT_FIELDS, "WindowCut": _WINDOW_FIELDS},
+    "least_squares": {"TrendFit": _TREND_FIELDS},
+}
+
+
 class Checker:
     def __init__(self, program: Program, allow_net: Optional[list[str]] = None, deny_net: Optional[list[str]] = None):
         self.program = program
@@ -1537,8 +1571,10 @@ class Checker:
         for b in BUILTIN_TYPES:
             self.types.setdefault(b, TypeDef(b, {}, True))
         self.ops = {o.name: o for o in program.ops}
+        self.declared_ops = set(self.ops)
         for builtin in builtin_ops():
             self.ops.setdefault(builtin.name, builtin)
+        self._records_checked: set[str] = set()
         self.flows = {f.name: f for f in program.flows}
         self.allow_net = set(allow_net) if allow_net else {"stripe"}
         self.deny_net = set(deny_net or [])
@@ -1664,9 +1700,13 @@ class Checker:
             self.check_ref_labels(ftype, t.line, f"field {t.name}.{fname}")
 
     def check_type_exists(self, tname: str, line: int, where: str = "") -> None:
-        base = re.sub(r"<.*>", "", str(tname)).strip()
+        text = str(tname).strip()
+        base = re.sub(r"<.*>", "", text).strip()
         if base not in self.types and base not in ("Unknown",):
             self.error("E-TYPE", f"unknown type {tname!r}" + (f" in {where}" if where else ""), line)
+        inner = self._list_inner(text)
+        if inner:
+            self.check_type_exists(inner, line, where)
 
     def check_ref_labels(self, ref: TypeRef, line: int, where: str = "") -> None:
         if not self.has_labels:
@@ -1706,6 +1746,54 @@ class Checker:
         labels = ref.labels | self.type_labels(str(ref))
         return frozenset(label for label in labels if label in self.labels)
 
+    @staticmethod
+    def _list_inner(base: str) -> str:
+        match = re.fullmatch(r"List<(.+)>", base.strip())
+        return match.group(1).strip() if match else ""
+
+    def _known_labels(self, labels: set[str]) -> frozenset[str]:
+        return frozenset(label for label in labels if label in self.labels)
+
+    def carried_labels(self, ref: TypeRef, seen: frozenset[str] = frozenset()) -> frozenset[str]:
+        """Labels on a value, including fields of a ``List`` element record.
+
+        ``List<Point>`` is not itself a declared type, so ``type_labels`` does
+        not see ``Point.value``. A pure builtin that returns a derived number
+        still has to carry those field labels.
+        """
+        labels = set(ref.labels) | set(self.type_labels(str(ref)))
+        inner = self._list_inner(str(ref))
+        if inner and inner not in seen:
+            labels |= self.carried_labels(TypeRef(inner), seen | {inner})
+        return self._known_labels(labels)
+
+    def _pure_builtin(self, name: str) -> bool:
+        return name in _BUILTIN_OP_NAMES and name not in self.declared_ops
+
+    def _check_builtin_records(self, name: str, line: int) -> None:
+        needed = _BUILTIN_RECORDS.get(name)
+        if not needed or name in self._records_checked:
+            return
+        self._records_checked.add(name)
+        for record, fields in needed.items():
+            declared = self.types.get(record)
+            if declared is None or declared.opaque:
+                shown = ", ".join(f"{field}: {fields[field]}" for field in fields)
+                self.error("E-TYPE", f"{record} must be a record with fields {shown}", line)
+                continue
+            for field, expect in fields.items():
+                if field not in declared.fields:
+                    self.error("E-TYPE", f"{record} needs field {field}: {expect}", line)
+                elif str(declared.fields[field]) != expect:
+                    self.error(
+                        "E-TYPE",
+                        f"{record}.{field} must be {expect}, got {declared.fields[field]}",
+                        line,
+                    )
+            for field in declared.fields:
+                if field not in fields:
+                    self.error("E-TYPE", f"{record}.{field} is not returned by {name}", line)
+
     def type_of(self, e: Optional[Expr], env: dict[str, TypeRef]) -> TypeRef:
         if e is None:
             return TypeRef("Unknown")
@@ -1733,20 +1821,30 @@ class Checker:
                 self.error("E-FIELD", f"type {bt} has no field {e.name!r}", e.line)
                 return TypeRef("Unknown")
             ref = t.fields[e.name]
-            return TypeRef(str(ref), self.effective(ref))
+            # Labels that belong to the record type already sit on the fields.
+            # Labels carried onto this value, such as a builtin result, stay on
+            # every field. A field does not pick up its sibling fields' labels.
+            carried = set(bt.labels) - set(self.type_labels(str(bt)))
+            labels = set(self.effective(ref)) | carried
+            return TypeRef(str(ref), self._known_labels(labels))
         if e.kind == "call":
             op = self.ops.get(e.name)
             if op is None:
                 self.error("E-UNDEF", f"unknown operation {e.name!r}", e.line)
                 return TypeRef("Unknown")
+            if self._pure_builtin(e.name):
+                self._check_builtin_records(e.name, e.line)
+            labels = set(self.effective(op.ret))
             if len(e.args) != len(op.params):
                 self.error("E-ARITY", f"{e.name} expects {len(op.params)} argument(s), got {len(e.args)}", e.line)
-                return TypeRef(str(op.ret), self.effective(op.ret))
+                return TypeRef(str(op.ret), self._known_labels(labels))
             for (pname, ptype), arg in zip(op.params, e.args):
                 at = self.type_of(arg, env)
                 if at != "Unknown" and not self.compatible(ptype, at):
                     self.error("E-TYPE", f"argument {pname!r} of {e.name} expects {ptype}, got {at}", arg.line or e.line)
-            return TypeRef(str(op.ret), self.effective(op.ret))
+                if self._pure_builtin(e.name):
+                    labels |= self.carried_labels(at)
+            return TypeRef(str(op.ret), self._known_labels(labels))
         if e.kind == "declassify":
             return self.declassify_type(e, env)
         if e.kind == "unary":
@@ -2218,6 +2316,10 @@ class Checker:
         op = self.ops.get(c.name)
         if not op or len(c.args) != len(op.params):
             return
+        # A pure builtin carries argument labels onto its result. Rejecting
+        # them here would hide the label from the sink that receives the result.
+        if self._pure_builtin(c.name):
+            return
         for (pname, pref), arg in zip(op.params, c.args):
             actual = self.type_of(arg, env)
             expected = self.effective(pref)
@@ -2414,7 +2516,7 @@ class Checker:
                         f"unknown label {rule.label!r} in declassify rule",
                         rule.line,
                     )
-                if rule.scope not in self.ops and rule.scope not in self.flows:
+                if rule.scope not in self.declared_ops and rule.scope not in self.flows:
                     self.iflow_error(
                         "E-POLICY",
                         f"declassify scope {rule.scope!r} is not a declared op or flow",
@@ -2825,7 +2927,7 @@ class Checker:
         if not gate.before:
             self.error("E-POLICY", f"gate {gate.name} requires before", gate.line)
         self._check_effect_list(gate.before, gate.line, f"gate {gate.name}")
-        if gate.on_approved and gate.on_approved not in self.ops:
+        if gate.on_approved and gate.on_approved not in self.declared_ops:
             self.error("E-UNDEF", f"unknown operation {gate.on_approved!r}", gate.line)
 
     def _needs_gate(self, effect: tuple[str, str], external: set[tuple[str, str]], contract: set[tuple[str, str]]) -> bool:

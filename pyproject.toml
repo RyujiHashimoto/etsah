@@ -64,3 +64,6 @@ etsah_patterns = [
 "etsah_patterns.registry" = ["*.json"]
 "etsah_patterns.examples" = ["*.etsah"]
 "etsah_patterns.bench" = ["*.etsah", "*.json"]
+
+[tool.setuptools.data-files]
+"share/etsah/examples" = ["examples/intervention_effect.etsah"]

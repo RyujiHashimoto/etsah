@@ -2,15 +2,21 @@
 from __future__ import annotations
 
 import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
 import unittest
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 import support  # noqa: F401
 from etsah import Parser
-from etsah_eval import run_intervention
-from etsah_stats import intervention_effect, student_t_crit, student_t_p
-from support import ROOT, check, codes
+from etsah_eval import EvalError, Interpreter, load_intervention_program, run_intervention
+from etsah_stats import intervention_effect, sample_variance, student_t_crit, student_t_p
+from support import ROOT, check, codes, parse
 
 EXAMPLE = ROOT / "examples" / "intervention_effect.etsah"
 T_FIXTURE = ROOT / "tests" / "fixtures" / "student_t_scipy.json"
@@ -311,6 +317,276 @@ class TestInterventionEffect(unittest.TestCase):
             """
         )
         self.assertEqual(codes(diags, "error"), [])
+
+
+class TestQodoFixes(unittest.TestCase):
+    def _eval(self, text: str, env: dict | None = None):
+        program = parse(text)
+        interp = Interpreter(program, {})
+        return interp.eval_block(program.flows[0].body, env or {})
+
+    def test_point_and_window_must_match_the_builtin(self) -> None:
+        missing = check(
+            """
+            flow f(xs: List<Decimal>, ys: List<Decimal>, zs: List<Decimal>) -> Decimal
+              let fit = least_squares(xs, ys, zs)
+              return fit.slope
+            """
+        )
+        self.assertTrue(any("TrendFit" in d.message for d in missing if d.code == "E-TYPE"))
+
+        extra = check(
+            """
+            type Point {
+              date: Date
+              value: Decimal
+            }
+            type WindowCut {
+              error: String
+              excluded: Int
+              pre: List<Decimal>
+              post: List<Decimal>
+              pre_x: List<Decimal>
+              post_x: List<Decimal>
+              missing: Bool
+              overlap: Bool
+              source_change: Bool
+              seasonal: Bool
+              missing_months: List<String>
+              overlap_dates: List<String>
+              source_change_dates: List<String>
+              note: String
+            }
+            flow f(series: List<Point>) -> Int
+              let cut = prepare_windows(series, 2026-01-02, 1, 1, "day", "", "")
+              return cut.excluded
+            """
+        )
+        self.assertTrue(any("WindowCut.note" in d.message for d in extra if d.code == "E-TYPE"))
+
+    def test_user_operation_shadows_a_builtin(self) -> None:
+        diags = check(
+            """
+            op abs(x: Decimal) -> Decimal
+              impl 0.0
+            flow f(x: Decimal) -> Decimal
+              return abs(x)
+            """
+        )
+        self.assertEqual(codes(diags, "error"), [])
+        result = self._eval(
+            """
+            op abs(x: Decimal) -> Decimal
+              impl 0.0
+            flow f(x: Decimal) -> Decimal
+              return abs(x)
+            """,
+            {"x": Decimal("1.5")},
+        )
+        self.assertEqual(result, Decimal("0.0"))
+
+    def test_native_operation_is_not_an_argument_dict(self) -> None:
+        program = parse(
+            """
+            op abs() -> Int
+              impl native
+            flow f() -> Int
+              return abs()
+            """
+        )
+        self.assertEqual(codes(check(
+            """
+            op abs() -> Int
+              impl native
+            flow f() -> Int
+              return abs()
+            """
+        ), "error"), [])
+        with self.assertRaises(EvalError) as caught:
+            Interpreter(program, {}).call("abs", [])
+        self.assertIn("cannot evaluate native operation abs", str(caught.exception))
+        self.assertNotIsInstance(caught.exception, IndexError)
+
+    def test_and_or_do_not_evaluate_a_decided_side(self) -> None:
+        self.assertIs(
+            self._eval(
+                """
+                flow f() -> Bool
+                  return false && (1 / 0 == 1)
+                """
+            ),
+            False,
+        )
+        self.assertIs(
+            self._eval(
+                """
+                flow f() -> Bool
+                  return true || (1 / 0 == 1)
+                """
+            ),
+            True,
+        )
+        with self.assertRaises(EvalError):
+            self._eval(
+                """
+                flow f() -> Bool
+                  return false || (1 / 0 == 1)
+                """
+            )
+
+    def test_bool_equality_and_string_order(self) -> None:
+        self.assertIs(
+            self._eval(
+                """
+                flow f() -> Bool
+                  return true == false
+                """
+            ),
+            False,
+        )
+        self.assertIs(
+            self._eval(
+                """
+                flow f() -> Bool
+                  return "a" < "b"
+                """
+            ),
+            True,
+        )
+
+    def test_prepare_windows_uses_the_flow_arguments(self) -> None:
+        payload = {
+            "series": [
+                {"date": "2026-01-01", "value": 1},
+                {"date": "2026-01-02", "value": 2},
+            ],
+            "start_date": "2026-01-02",
+            "window": {"pre_days": 1, "post_days": 1},
+        }
+        program = Parser(EXAMPLE.read_text(encoding="utf-8")).parse()
+        cut = Interpreter(program, payload)._prepare([
+            [
+                {"date": "2026-01-01", "value": 10},
+                {"date": "2026-01-02", "value": 40},
+            ],
+            date(2026, 1, 2),
+            1,
+            1,
+            "day",
+            "",
+            "",
+        ])
+        self.assertEqual(cut["error"], "")
+        self.assertEqual(cut["pre"], [Decimal(10)])
+        self.assertEqual(cut["post"], [Decimal(40)])
+
+    def test_identical_large_decimals_have_zero_variance(self) -> None:
+        huge = Decimal("1e30") + 1
+        self.assertEqual(sample_variance([huge, huge, huge]), Decimal(0))
+
+    def test_huge_t_does_not_underflow_to_zero(self) -> None:
+        p = student_t_p(Decimal("1e155"), Decimal(1))
+        self.assertGreater(p, 0)
+        expect = Decimal(2) / (Decimal(str(math.pi)) * Decimal("1e155"))
+        self.assertLess(abs(p - expect) / expect, Decimal("0.01"))
+
+    def test_student_t_crit_brackets_a_small_df(self) -> None:
+        crit = student_t_crit(Decimal("0.1"))
+        p = student_t_p(crit, Decimal("0.1"))
+        self.assertLess(abs(p - Decimal("0.05")), Decimal("1e-6"))
+
+    def test_loader_reads_the_checkout_example(self) -> None:
+        program = load_intervention_program()
+        self.assertTrue(any(flow.name == "intervention_effect" for flow in program.flows))
+
+    def test_installed_package_ships_the_example(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.check_call(
+                [sys.executable, "-m", "pip", "install", "--target", tmp, str(ROOT), "--quiet"],
+                stdout=subprocess.DEVNULL,
+            )
+            installed = Path(tmp) / "share" / "etsah" / "examples" / "intervention_effect.etsah"
+            self.assertTrue(installed.is_file(), f"missing {installed}")
+            probe = (
+                "import etsah_eval, json\n"
+                "program = etsah_eval.load_intervention_program()\n"
+                "print(any(flow.name == 'intervention_effect' for flow in program.flows))\n"
+            )
+            env = os.environ.copy()
+            env["PYTHONPATH"] = tmp
+            # The checkout's etsah_eval.py is not on this path. Hide the source tree.
+            env.pop("PYTHONSAFEPATH", None)
+            completed = subprocess.run(
+                [sys.executable, "-c", probe],
+                cwd=tmp,
+                env=env,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(completed.stdout.strip(), "True")
+
+    def test_builtin_name_is_not_a_declassify_scope_or_approval_hook(self) -> None:
+        scope = check(
+            """
+            label secret
+            policy
+              declassify secret in mean require role analyst
+            """
+        )
+        self.assertTrue(any("mean" in d.message and d.code == "E-POLICY" for d in scope))
+        declared = check(
+            """
+            label secret
+            op sum(x: Int) -> Int
+              impl native
+            policy
+              declassify secret in sum require role analyst
+            """
+        )
+        self.assertFalse(any("not a declared op or flow" in d.message for d in declared))
+        hook = check(
+            """
+            type Id
+            op tickets.read(id: Id) -> Id
+              eff read(tickets)
+              impl native
+            agent desk
+              doc "Reads tickets"
+              allow read(tickets)
+              budget run 0 period 0
+              limit net 0 hour
+              limit emit 0 hour
+              audit ast_hash
+            gate approve_read
+              doc "A lead approves the read"
+              approver lead
+              before read(tickets)
+              on_approved mean
+            """
+        )
+        self.assertTrue(any("mean" in d.message and d.code == "E-UNDEF" for d in hook))
+        named = check(
+            """
+            type Id
+            op mean(id: Id) -> Id
+              eff read(tickets)
+              impl native
+            agent desk
+              doc "Reads tickets"
+              allow read(tickets)
+              budget run 0 period 0
+              limit net 0 hour
+              limit emit 0 hour
+              audit ast_hash
+            gate approve_read
+              doc "A lead approves the read"
+              approver lead
+              before read(tickets)
+              on_approved mean
+            """
+        )
+        self.assertFalse(any(d.code == "E-UNDEF" and "mean" in d.message for d in named))
 
 
 if __name__ == "__main__":
