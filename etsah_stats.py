@@ -18,6 +18,18 @@ from decimal import Decimal
 from typing import Any, Optional
 
 SMALL_SAMPLE_N = 6
+FEW_POINTS_N = 3
+LOW_COUNT_TOTAL = 10
+
+REASON_TEXT = {
+    "few_points": "前後のどちらかが3点未満です",
+    "missing_month": "使用範囲に欠月があります",
+    "other_initiative": "前後の窓に他の施策の開始日が重なります",
+    "data_source_change": "使用範囲にデータ源の変更日があります",
+    "low_count": "件数の合計が前後のどちらかで10未満です",
+    "opposite_change": "トレンド調整後の変化は想定と逆方向です",
+    "within_noise": "トレンド調整後の差は残差の2倍以内です",
+}
 _P_TARGET = 0.05
 _BETA_EPS = 3e-14
 _BETA_FPMIN = 1e-300
@@ -139,6 +151,74 @@ def sample_variance(values: list[Decimal]) -> Decimal:
     return acc / Decimal(n - 1)
 
 
+def reason_codes(
+    few: bool,
+    missing: bool,
+    overlap: bool,
+    source_change: bool,
+    low_count: bool,
+    opposite: bool,
+    within: bool,
+) -> list[str]:
+    """Reason codes in a fixed order. The flow decides which flags are true."""
+    codes: list[str] = []
+    if few:
+        codes.append("few_points")
+    if missing:
+        codes.append("missing_month")
+    if overlap:
+        codes.append("other_initiative")
+    if source_change:
+        codes.append("data_source_change")
+    if low_count:
+        codes.append("low_count")
+    if opposite:
+        codes.append("opposite_change")
+    if within:
+        codes.append("within_noise")
+    return codes
+
+
+def public_reasons(codes: list[str]) -> list[dict[str, str]]:
+    return [{"code": code, "text": REASON_TEXT[code]} for code in codes]
+
+
+def least_squares(
+    xs: list[Decimal], ys: list[Decimal], post_xs: list[Decimal]
+) -> dict[str, Any]:
+    """Ordinary least squares of y on x, and the mean projection on post_xs.
+
+    ``residual_sd`` uses divisor ``n - 2`` and is meaningful only when ``n >= 3``
+    (``has_sd``). The flow computes ``B - P`` and the change rate itself.
+    """
+    n = len(xs)
+    if n < 2 or n != len(ys) or not post_xs:
+        raise ValueError("least_squares requires two pre points and one post x")
+    sx = decimal_sum(xs)
+    sy = decimal_sum(ys)
+    sxx = decimal_sum([x * x for x in xs])
+    sxy = decimal_sum([x * y for x, y in zip(xs, ys)])
+    den = Decimal(n) * sxx - sx * sx
+    if den == 0:
+        raise ValueError("least_squares x values are not distinct")
+    slope = (Decimal(n) * sxy - sx * sy) / den
+    intercept = (sy - slope * sx) / Decimal(n)
+    sse = Decimal(0)
+    for x, y in zip(xs, ys):
+        resid = y - (intercept + slope * x)
+        sse += resid * resid
+    has_sd = n >= 3
+    residual = decimal_sqrt(sse / Decimal(n - 2)) if has_sd else Decimal(0)
+    projected = [intercept + slope * x for x in post_xs]
+    return {
+        "slope": slope,
+        "intercept": intercept,
+        "projected_mean": decimal_mean(projected),
+        "residual_sd": residual,
+        "has_sd": has_sd,
+    }
+
+
 def decimal_sqrt(value: Decimal) -> Decimal:
     if value < 0:
         raise ValueError("sqrt of a negative number")
@@ -190,36 +270,117 @@ def _window_bound(value: Any) -> Optional[int]:
     raise ValueError("bad_window")
 
 
-def prepare_windows(payload: dict[str, Any]) -> dict[str, Any]:
-    """Sort, reject duplicate dates, drop nulls, and cut calendar windows.
+def _add_months(day: date, count: int) -> date:
+    index = day.year * 12 + (day.month - 1) + count
+    year, month0 = divmod(index, 12)
+    return date(year, month0 + 1, 1)
 
-    ``pre`` is ``[start - pre_days, start - 1]`` when ``pre_days`` is set,
-    otherwise every point strictly before ``start``. ``post`` is
-    ``[start, start + post_days - 1]`` when ``post_days`` is set, otherwise
-    every point on or after ``start``. Both ends are inclusive calendar days.
-    There is no resampling. ``excluded`` counts null values inside those windows.
+
+def _month_offset(day: date, start: date) -> Decimal:
+    return Decimal((day.year - start.year) * 12 + (day.month - start.month))
+
+
+def _months_between(lo: date, hi: date) -> list[date]:
+    out: list[date] = []
+    cur = lo
+    while cur <= hi:
+        out.append(cur)
+        cur = _add_months(cur, 1)
+    return out
+
+
+def _overlaps_feb_apr(lo: date, hi: date) -> bool:
+    if hi < lo:
+        return False
+    for year in range(lo.year, hi.year + 1):
+        if lo <= date(year, 4, 30) and hi >= date(year, 2, 1):
+            return True
+    return False
+
+
+def _parse_date_list(value: Any) -> list[date]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError("bad_series")
+    out: list[date] = []
+    for item in value:
+        day = _parse_date(item)
+        if day is None:
+            raise ValueError("bad_date")
+        out.append(day)
+    return out
+
+
+def _choice(value: Any, allowed: set[str], code: str, default: str = "") -> str:
+    if value is None:
+        return default
+    if not isinstance(value, str) or value not in allowed:
+        raise ValueError(code)
+    return value
+
+
+def prepare_windows(payload: dict[str, Any]) -> dict[str, Any]:
+    """Sort, reject duplicate dates, drop nulls, and cut the window.
+
+    ``granularity`` is ``day`` (default) or ``month``. Daily windows use
+    ``window.pre_days`` and ``window.post_days``. Monthly windows use
+    ``window.pre_months`` and ``window.post_months``, and every series date
+    must be the first of a month. A count of ``-1`` on the Etsah side means
+    the JSON omitted that bound.
+
+    Daily ``pre`` is ``[start - pre_days, start - 1]`` and ``post`` is
+    ``[start, start + post_days - 1]``. Monthly ``pre`` is the
+    ``pre_months`` month-starts before ``start``, and ``post`` is ``start``
+    plus the next ``post_months - 1`` month-starts. Ends are inclusive.
+    Omitted bounds keep every point on that side of ``start``. There is no
+    resampling. ``excluded`` counts nulls inside the windows. ``missing_months``
+    lists month-starts inside the used range that have no row.
     """
     if not isinstance(payload, dict):
         return _error("bad_series")
-    allowed = {"series", "start_date", "window"}
+    allowed = {
+        "series",
+        "start_date",
+        "window",
+        "granularity",
+        "other_initiative_starts",
+        "data_source_change_dates",
+        "kpi_kind",
+        "expected_direction",
+    }
     if any(key not in allowed for key in payload):
         return _error("unknown_field")
     if "series" not in payload or "start_date" not in payload:
         return _error("missing_field")
+    try:
+        granularity = _choice(payload.get("granularity", "day"), {"day", "month"}, "bad_granularity", "day")
+        _choice(payload.get("kpi_kind", ""), {"", "count"}, "bad_kpi", "")
+        _choice(payload.get("expected_direction", ""), {"", "up", "down"}, "bad_direction", "")
+        initiatives = _parse_date_list(payload.get("other_initiative_starts"))
+        source_changes = _parse_date_list(payload.get("data_source_change_dates"))
+    except ValueError as exc:
+        return _error(str(exc))
     start = _parse_date(payload["start_date"])
     if start is None:
         return _error("bad_date")
+    if granularity == "month" and start.day != 1:
+        return _error("not_month_start")
     series = payload["series"]
     if not isinstance(series, list):
         return _error("bad_series")
     window = payload.get("window", {})
     if window is None or not isinstance(window, dict):
         return _error("bad_window")
-    if any(key not in {"pre_days", "post_days"} for key in window):
-        return _error("unknown_field")
+    if granularity == "month":
+        window_keys = {"pre_months", "post_months"}
+    else:
+        window_keys = {"pre_days", "post_days"}
+    if any(key not in window_keys for key in window):
+        return _error("bad_window")
     try:
-        pre_days = _window_bound(window.get("pre_days"))
-        post_days = _window_bound(window.get("post_days"))
+        pre_bound = _window_bound(window.get("pre_months" if granularity == "month" else "pre_days"))
+        post_bound = _window_bound(window.get("post_months" if granularity == "month" else "post_days"))
     except ValueError as exc:
         return _error(str(exc))
 
@@ -235,6 +396,8 @@ def prepare_windows(payload: dict[str, Any]) -> dict[str, Any]:
         day = _parse_date(item["date"])
         if day is None:
             return _error("bad_date")
+        if granularity == "month" and day.day != 1:
+            return _error("not_month_start")
         if day in seen:
             return _error("duplicate_date")
         seen.add(day)
@@ -245,37 +408,161 @@ def prepare_windows(payload: dict[str, Any]) -> dict[str, Any]:
         points.append((day, number))
     points.sort(key=lambda item: item[0])
 
-    if pre_days is None:
-        pre_lo = None
+    if granularity == "month":
+        pre_lo = None if pre_bound is None else _add_months(start, -pre_bound)
+        pre_hi = _add_months(start, -1)
+        post_lo = start
+        post_hi = None if post_bound is None else _add_months(start, post_bound - 1)
     else:
-        pre_lo = start - timedelta(days=pre_days)
-    pre_hi = start - timedelta(days=1)
-    post_lo = start
-    if post_days is None:
-        post_hi = None
-    else:
-        post_hi = start + timedelta(days=post_days - 1)
+        pre_lo = None if pre_bound is None else start - timedelta(days=pre_bound)
+        pre_hi = start - timedelta(days=1)
+        post_lo = start
+        post_hi = None if post_bound is None else start + timedelta(days=post_bound - 1)
 
     pre: list[Decimal] = []
     post: list[Decimal] = []
+    pre_x: list[Decimal] = []
+    post_x: list[Decimal] = []
+    pre_dates: list[date] = []
+    post_dates: list[date] = []
     excluded = 0
     for day, number in points:
         in_pre = (pre_lo is None or day >= pre_lo) and day <= pre_hi
         in_post = day >= post_lo and (post_hi is None or day <= post_hi)
         if not in_pre and not in_post:
             continue
+        offset = _month_offset(day, start) if granularity == "month" else Decimal((day - start).days)
+        if in_pre:
+            pre_dates.append(day)
+        else:
+            post_dates.append(day)
         if number is None:
             excluded += 1
             continue
         if in_pre:
             pre.append(number)
+            pre_x.append(offset)
         else:
             post.append(number)
-    return {"error": "", "excluded": excluded, "pre": pre, "post": post}
+            post_x.append(offset)
+
+    def _span(lo: Optional[date], hi: date, seen_dates: list[date], bounded_hi: Optional[date]) -> Optional[tuple[date, date]]:
+        span_lo = lo if lo is not None else (min(seen_dates) if seen_dates else None)
+        span_hi = bounded_hi if bounded_hi is not None else (max(seen_dates) if seen_dates else None)
+        if span_lo is None or span_hi is None or span_hi < span_lo:
+            return None
+        return span_lo, span_hi
+
+    pre_span = _span(pre_lo, pre_hi, pre_dates, pre_hi if pre_bound is not None else None)
+    post_span = _span(post_lo, post_lo, post_dates, post_hi)
+    if granularity == "month":
+        def _cover_month(span: Optional[tuple[date, date]]) -> Optional[tuple[date, date]]:
+            if span is None:
+                return None
+            lo, hi = span
+            if hi.day == 1:
+                hi = _add_months(hi, 1) - timedelta(days=1)
+            return lo, hi
+
+        pre_span = _cover_month(pre_span)
+        post_span = _cover_month(post_span)
+    spans = [span for span in (pre_span, post_span) if span is not None]
+    present = set(pre_dates) | set(post_dates)
+    missing: list[str] = []
+    if granularity == "month":
+        for lo, hi in spans:
+            for month in _months_between(lo, hi):
+                if month not in present:
+                    missing.append(month.isoformat())
+
+    def _inside(days: list[date]) -> list[str]:
+        found = [day.isoformat() for day in days if any(lo <= day <= hi for lo, hi in spans)]
+        return sorted(set(found))
+
+    seasonal = any(_overlaps_feb_apr(lo, hi) for lo, hi in spans)
+    return {
+        "error": "",
+        "excluded": excluded,
+        "pre": pre,
+        "post": post,
+        "pre_x": pre_x,
+        "post_x": post_x,
+        "missing": bool(missing),
+        "overlap": bool(_inside(initiatives)),
+        "source_change": bool(_inside(source_changes)),
+        "seasonal": seasonal,
+        "missing_months": missing,
+        "overlap_dates": _inside(initiatives),
+        "source_change_dates": _inside(source_changes),
+    }
 
 
 def _error(code: str) -> dict[str, Any]:
-    return {"error": code, "excluded": 0, "pre": [], "post": []}
+    return {
+        "error": code,
+        "excluded": 0,
+        "pre": [],
+        "post": [],
+        "pre_x": [],
+        "post_x": [],
+        "missing": False,
+        "overlap": False,
+        "source_change": False,
+        "seasonal": False,
+        "missing_months": [],
+        "overlap_dates": [],
+        "source_change_dates": [],
+    }
+
+
+def _warnings(pre_n: int, post_n: int, seasonal: bool) -> list[str]:
+    found: list[str] = []
+    if pre_n < SMALL_SAMPLE_N or post_n < SMALL_SAMPLE_N:
+        found.append("small_sample")
+    if seasonal:
+        found.append("seasonal_window")
+    return found
+
+
+def _low_count(payload: dict[str, Any], pre: list[Decimal], post: list[Decimal]) -> bool:
+    if payload.get("kpi_kind") != "count":
+        return False
+    return decimal_sum(pre) < LOW_COUNT_TOTAL or decimal_sum(post) < LOW_COUNT_TOTAL
+
+
+def _verdict(
+    payload: dict[str, Any],
+    pre_n: int,
+    post_n: int,
+    cut: dict[str, Any],
+    pre: list[Decimal],
+    post: list[Decimal],
+    fit: Optional[dict[str, Any]],
+    post_mean: Optional[Decimal],
+) -> tuple[str, list[str]]:
+    few = pre_n < FEW_POINTS_N or post_n < FEW_POINTS_N
+    blocked = few or cut["missing"] or cut["overlap"] or cut["source_change"] or _low_count(payload, pre, post)
+    if blocked or fit is None or not fit["has_sd"] or post_mean is None:
+        return "insufficient_data", reason_codes(
+            few, cut["missing"], cut["overlap"], cut["source_change"], _low_count(payload, pre, post), False, False
+        )
+    adj = post_mean - fit["projected_mean"]
+    residual = fit["residual_sd"]
+    big = (residual == 0 and adj != 0) or abs(adj) > residual * 2
+    direction = payload.get("expected_direction") or ""
+    matches = (direction == "up" and adj > 0) or (direction == "down" and adj < 0) or (direction == "" and adj != 0)
+    opposite = (direction == "up" and adj < 0) or (direction == "down" and adj > 0)
+    if big and matches:
+        return "effect", []
+    if big and opposite:
+        return "no_effect", reason_codes(False, False, False, False, False, True, False)
+    return "no_effect", reason_codes(False, False, False, False, False, False, True)
+
+
+def _fit_or_none(cut: dict[str, Any], pre_n: int, post_n: int) -> Optional[dict[str, Any]]:
+    if pre_n < 2 or post_n < 1:
+        return None
+    return least_squares(cut["pre_x"], cut["pre"], cut["post_x"])
 
 
 def intervention_effect(payload: dict[str, Any]) -> dict[str, Any]:
@@ -287,16 +574,23 @@ def intervention_effect(payload: dict[str, Any]) -> dict[str, Any]:
     post: list[Decimal] = cut["post"]
     excluded = cut["excluded"]
     pre_n, post_n = len(pre), len(post)
-    warnings = ["small_sample"] if pre_n < SMALL_SAMPLE_N or post_n < SMALL_SAMPLE_N else []
+    warnings = _warnings(pre_n, post_n, cut["seasonal"])
+    fit = _fit_or_none(cut, pre_n, post_n)
     if pre_n < 1 or post_n < 1:
-        return _stats(excluded, pre_n, None, None, post_n, None, None, None, None, None, warnings, "insufficient_points")
+        verdict, reasons = _verdict(payload, pre_n, post_n, cut, pre, post, None, None)
+        return _stats(
+            excluded, pre_n, None, None, post_n, None, None, None, None, None, warnings, "insufficient_points",
+            verdict=verdict, reasons=reasons, fit=None, cut=cut,
+        )
     pre_mean = decimal_mean(pre)
     post_mean = decimal_mean(post)
     diff = post_mean - pre_mean
     rate, rate_reason = _rate(diff, pre_mean)
+    verdict, reasons = _verdict(payload, pre_n, post_n, cut, pre, post, fit, post_mean)
     if pre_n < 2 or post_n < 2:
         return _stats(
-            excluded, pre_n, pre_mean, None, post_n, post_mean, None, diff, rate, rate_reason, warnings, "insufficient_points"
+            excluded, pre_n, pre_mean, None, post_n, post_mean, None, diff, rate, rate_reason, warnings, "insufficient_points",
+            verdict=verdict, reasons=reasons, fit=fit, cut=cut,
         )
     pre_var = sample_variance(pre)
     post_var = sample_variance(post)
@@ -304,7 +598,8 @@ def intervention_effect(payload: dict[str, Any]) -> dict[str, Any]:
     post_sd = decimal_sqrt(post_var)
     if pre_var == 0 and post_var == 0:
         return _stats(
-            excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, rate, rate_reason, warnings, "zero_variance"
+            excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, rate, rate_reason, warnings, "zero_variance",
+            verdict=verdict, reasons=reasons, fit=fit, cut=cut,
         )
     se2 = pre_var / Decimal(pre_n) + post_var / Decimal(post_n)
     se = decimal_sqrt(se2)
@@ -317,24 +612,9 @@ def intervention_effect(payload: dict[str, Any]) -> dict[str, Any]:
     half = crit * se
     label = "p<0.05" if p < Decimal("0.05") else "p>=0.05"
     return _stats(
-        excluded,
-        pre_n,
-        pre_mean,
-        pre_sd,
-        post_n,
-        post_mean,
-        post_sd,
-        diff,
-        rate,
-        rate_reason,
-        warnings,
-        None,
-        t_value,
-        df,
-        p,
-        diff - half,
-        diff + half,
-        label,
+        excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, rate, rate_reason, warnings, None,
+        t_value, df, p, diff - half, diff + half, label,
+        verdict=verdict, reasons=reasons, fit=fit, cut=cut,
     )
 
 
@@ -346,6 +626,36 @@ def _rate(diff: Decimal, pre_mean: Decimal) -> tuple[Optional[Decimal], Optional
 
 def _empty(error: str, excluded: int) -> dict[str, Any]:
     return _stats(excluded, 0, None, None, 0, None, None, None, None, None, [], None, error=error)
+
+
+def _trend_public(
+    fit: Optional[dict[str, Any]], post_mean: Optional[Decimal]
+) -> dict[str, Any]:
+    if fit is None or post_mean is None:
+        return {
+            "slope": None,
+            "intercept": None,
+            "projected_post_mean": None,
+            "diff": None,
+            "change_rate_pct": None,
+            "change_rate_reason": None,
+            "residual_sd": None,
+        }
+    projected = fit["projected_mean"]
+    adj = post_mean - projected
+    if projected == 0:
+        rate, reason = None, "projected_mean_zero"
+    else:
+        rate, reason = adj / abs(projected) * Decimal(100), None
+    return {
+        "slope": fit["slope"],
+        "intercept": fit["intercept"],
+        "projected_post_mean": projected,
+        "diff": adj,
+        "change_rate_pct": rate,
+        "change_rate_reason": reason,
+        "residual_sd": fit["residual_sd"] if fit["has_sd"] else None,
+    }
 
 
 def _stats(
@@ -368,6 +678,10 @@ def _stats(
     ci_high: Optional[Decimal] = None,
     label: Optional[str] = None,
     error: Optional[str] = None,
+    verdict: Optional[str] = None,
+    reasons: Optional[list[str]] = None,
+    fit: Optional[dict[str, Any]] = None,
+    cut: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     return {
         "error": error,
@@ -385,4 +699,10 @@ def _stats(
         "label": label,
         "not_computed": not_computed,
         "warnings": list(warnings),
+        "verdict": verdict,
+        "reasons": public_reasons(reasons or []),
+        "missing_months": list(cut["missing_months"]) if cut else [],
+        "overlap_dates": list(cut["overlap_dates"]) if cut else [],
+        "source_change_dates": list(cut["source_change_dates"]) if cut else [],
+        "trend_adjusted": _trend_public(fit, post_mean),
     }

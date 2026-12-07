@@ -1,6 +1,7 @@
 """The intervention-effect flow agrees with the Python oracle."""
 from __future__ import annotations
 
+import json
 import unittest
 from decimal import Decimal
 from pathlib import Path
@@ -12,6 +13,7 @@ from etsah_stats import intervention_effect, student_t_crit, student_t_p
 from support import ROOT, check, codes
 
 EXAMPLE = ROOT / "examples" / "intervention_effect.etsah"
+T_FIXTURE = ROOT / "tests" / "fixtures" / "student_t_scipy.json"
 TOL = Decimal("1e-9")
 
 
@@ -50,6 +52,17 @@ class TestInterventionEffect(unittest.TestCase):
         diags = check(EXAMPLE.read_text(encoding="utf-8"))
         self.assertEqual(codes(diags, "error"), [])
 
+    def test_student_t_matches_the_scipy_fixture(self) -> None:
+        data = json.loads(T_FIXTURE.read_text(encoding="utf-8"))
+        self.assertEqual(data["scipy_version"], "1.18.1")
+        self.assertGreaterEqual(len(data["pairs"]), 50)
+        limit = Decimal(data["tolerance"])
+        for pair in data["pairs"]:
+            got_p = student_t_p(pair["t"], pair["df"])
+            got_c = student_t_crit(pair["df"])
+            self.assertLessEqual(abs(got_p - Decimal(str(pair["p"]))), limit)
+            self.assertLessEqual(abs(got_c - Decimal(str(pair["crit_975"]))), limit)
+
     def test_student_t_critical_value_is_within_tolerance(self) -> None:
         # Two-sided 5% point for df=10, and the normal limit.
         gap10 = abs(student_t_crit(10) - Decimal("2.228138851986274"))
@@ -76,7 +89,7 @@ class TestInterventionEffect(unittest.TestCase):
         result = self._agree(payload)
         self.assertEqual(result["pre"]["n"], 2)
         self.assertEqual(result["pre"]["mean"], Decimal("-0.5"))
-        self.assertEqual(result["warnings"], ["small_sample"])
+        self.assertEqual(result["warnings"], ["small_sample", "seasonal_window"])
         self.assertEqual(result["label"], "p>=0.05")
         self.assertIsNone(result["error"])
 
@@ -170,6 +183,98 @@ class TestInterventionEffect(unittest.TestCase):
         self.assertEqual(result["warnings"], [])
         self.assertEqual(result["label"], "p<0.05")
         self.assertIsNone(result["not_computed"])
+
+    def test_monthly_decline_is_an_effect_after_the_trend(self) -> None:
+        months = [
+            "2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01",
+            "2026-05-01", "2026-06-01", "2026-07-01", "2026-08-01", "2026-09-01",
+        ]
+        values = [120, 110, 100, 90, 80, 70, 80, 75, 70]
+        result = self._agree({
+            "granularity": "month",
+            "series": [{"date": day, "value": value} for day, value in zip(months, values)],
+            "start_date": "2026-07-01",
+            "window": {"pre_months": 6, "post_months": 3},
+            "expected_direction": "up",
+        })
+        self.assertEqual(result["diff"], Decimal(-20))
+        self.assertEqual(result["trend_adjusted"]["diff"], Decimal(25))
+        self.assertEqual(result["trend_adjusted"]["residual_sd"], Decimal(0))
+        self.assertEqual(result["verdict"], "effect")
+        self.assertEqual(result["reasons"], [])
+        self.assertEqual(result["warnings"], ["small_sample", "seasonal_window"])
+        self.assertNotIn("cause", " ".join(reason["text"] for reason in result["reasons"]))
+
+    def test_missing_month_overlap_low_count_and_opposite_change(self) -> None:
+        months = [
+            "2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01",
+            "2026-05-01", "2026-06-01", "2026-07-01", "2026-08-01", "2026-09-01",
+        ]
+        base = [{"date": day, "value": value} for day, value in zip(months, [120, 110, 100, 90, 80, 70, 80, 75, 70])]
+        window = {"pre_months": 6, "post_months": 3}
+        missing = self._agree({
+            "granularity": "month",
+            "series": [point for point in base if point["date"] != "2026-03-01"],
+            "start_date": "2026-07-01",
+            "window": window,
+            "expected_direction": "up",
+        })
+        self.assertEqual(missing["verdict"], "insufficient_data")
+        self.assertEqual(missing["missing_months"], ["2026-03-01"])
+        self.assertEqual([item["code"] for item in missing["reasons"]], ["missing_month"])
+
+        overlap = self._agree({
+            "granularity": "month",
+            "series": base,
+            "start_date": "2026-07-01",
+            "window": window,
+            "expected_direction": "up",
+            "other_initiative_starts": ["2026-08-01", "2025-01-01"],
+            "data_source_change_dates": ["2026-05-15"],
+        })
+        self.assertEqual(overlap["verdict"], "insufficient_data")
+        self.assertEqual(overlap["overlap_dates"], ["2026-08-01"])
+        self.assertEqual(overlap["source_change_dates"], ["2026-05-15"])
+        self.assertEqual(
+            [item["code"] for item in overlap["reasons"]],
+            ["other_initiative", "data_source_change"],
+        )
+
+        counted = self._agree({
+            "granularity": "month",
+            "kpi_kind": "count",
+            "series": [
+                {"date": "2026-05-01", "value": 2},
+                {"date": "2026-06-01", "value": 3},
+                {"date": "2026-07-01", "value": 4},
+                {"date": "2026-08-01", "value": 1},
+                {"date": "2026-09-01", "value": 2},
+                {"date": "2026-10-01", "value": 1},
+            ],
+            "start_date": "2026-08-01",
+            "window": {"pre_months": 3, "post_months": 3},
+        })
+        self.assertEqual(counted["verdict"], "insufficient_data")
+        self.assertEqual([item["code"] for item in counted["reasons"]], ["low_count"])
+        self.assertEqual(counted["warnings"], ["small_sample"])
+
+        opposite = self._agree({
+            "granularity": "month",
+            "series": [{"date": day, "value": value} for day, value in zip(months, [120, 110, 100, 90, 80, 70, 20, 10, 0])],
+            "start_date": "2026-07-01",
+            "window": window,
+            "expected_direction": "up",
+        })
+        self.assertEqual(opposite["verdict"], "no_effect")
+        self.assertEqual(opposite["trend_adjusted"]["diff"], Decimal(-40))
+        self.assertEqual([item["code"] for item in opposite["reasons"]], ["opposite_change"])
+
+        shifted = self._agree({
+            "granularity": "month",
+            "series": [{"date": "2026-01-15", "value": 1}, {"date": "2026-02-01", "value": 2}],
+            "start_date": "2026-02-01",
+        })
+        self.assertEqual(shifted["error"], "not_month_start")
 
     def test_input_errors(self) -> None:
         base = {

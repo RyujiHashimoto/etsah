@@ -32,11 +32,31 @@ def _dec(value: Any) -> Decimal:
     raise EvalError(f"not a number: {value!r}")
 
 
+def _fit_from_flow(raw: dict[str, Any]) -> dict[str, Any] | None:
+    if not raw.get("has_fit"):
+        return None
+    return {
+        "slope": _dec(raw["slope"]),
+        "intercept": _dec(raw["intercept"]),
+        "projected_mean": _dec(raw["projected"]),
+        "residual_sd": _dec(raw["residual_sd"]),
+        "has_sd": bool(raw.get("has_sd")),
+    }
+
+
 def _public_report(raw: dict[str, Any]) -> dict[str, Any]:
     """Turn the flow's packed record into the oracle's null-able shape."""
     error = raw.get("error") or None
     stats = raw.get("stats") or "none"
     warnings = list(raw.get("warnings") or [])
+    reasons = list(raw.get("reasons") or [])
+    verdict = raw.get("verdict") or None
+    fit = _fit_from_flow(raw)
+    lists = {
+        "missing_months": list(raw.get("missing_months") or []),
+        "overlap_dates": list(raw.get("overlap_dates") or []),
+        "source_change_dates": list(raw.get("source_change_dates") or []),
+    }
     if error:
         return etsah_stats._empty(error, 0)
     pre_n = int(raw["pre_n"])
@@ -44,41 +64,32 @@ def _public_report(raw: dict[str, Any]) -> dict[str, Any]:
     excluded = int(raw["excluded"])
     not_computed = raw.get("not_computed") or None
     if stats == "none":
-        return etsah_stats._stats(excluded, pre_n, None, None, post_n, None, None, None, None, None, warnings, not_computed)
+        return etsah_stats._stats(
+            excluded, pre_n, None, None, post_n, None, None, None, None, None, warnings, not_computed,
+            verdict=verdict, reasons=reasons, fit=None, cut=lists,
+        )
     pre_mean = _dec(raw["pre_mean"])
     post_mean = _dec(raw["post_mean"])
     diff = _dec(raw["diff"])
     rate = None if raw.get("change_rate_reason") else _dec(raw["change_rate_pct"])
     rate_reason = raw.get("change_rate_reason") or None
+    common = dict(verdict=verdict, reasons=reasons, fit=fit, cut=lists)
     if stats == "means":
         return etsah_stats._stats(
-            excluded, pre_n, pre_mean, None, post_n, post_mean, None, diff, rate, rate_reason, warnings, not_computed
+            excluded, pre_n, pre_mean, None, post_n, post_mean, None, diff, rate, rate_reason, warnings, not_computed,
+            **common,
         )
     pre_sd = _dec(raw["pre_sd"])
     post_sd = _dec(raw["post_sd"])
     if stats == "zero_variance":
         return etsah_stats._stats(
-            excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, rate, rate_reason, warnings, not_computed
+            excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, rate, rate_reason, warnings, not_computed,
+            **common,
         )
     return etsah_stats._stats(
-        excluded,
-        pre_n,
-        pre_mean,
-        pre_sd,
-        post_n,
-        post_mean,
-        post_sd,
-        diff,
-        rate,
-        rate_reason,
-        warnings,
-        None,
-        _dec(raw["t"]),
-        _dec(raw["df"]),
-        _dec(raw["p"]),
-        _dec(raw["ci_low"]),
-        _dec(raw["ci_high"]),
-        raw.get("label") or None,
+        excluded, pre_n, pre_mean, pre_sd, post_n, post_mean, post_sd, diff, rate, rate_reason, warnings, None,
+        _dec(raw["t"]), _dec(raw["df"]), _dec(raw["p"]), _dec(raw["ci_low"]), _dec(raw["ci_high"]),
+        raw.get("label") or None, **common,
     )
 
 
@@ -107,6 +118,12 @@ class Interpreter:
             return etsah_stats.student_t_crit(_dec(args[0]))
         if name == "warn_list":
             return [args[1]] if args[0] else []
+        if name == "concat":
+            return list(args[0]) + list(args[1])
+        if name == "reason_codes":
+            return etsah_stats.reason_codes(*args)
+        if name == "least_squares":
+            return etsah_stats.least_squares(args[0], args[1], args[2])
         if name == "prepare_windows":
             return self._prepare(args)
         op = self.ops.get(name)
@@ -118,25 +135,49 @@ class Interpreter:
         cut = etsah_stats.prepare_windows(self.payload)
         if cut["error"]:
             return cut
-        series, start, pre_days, post_days = args
-        if not self._forwarded(series, start, pre_days, post_days):
+        series, start, pre_count, post_count, granularity, kpi_kind, direction = args
+        if not self._forwarded(series, start, pre_count, post_count, granularity, kpi_kind, direction):
             return etsah_stats._error("wiring")
         return cut
 
-    def _forwarded(self, series: Any, start: Any, pre_days: Any, post_days: Any) -> bool:
+    def _forwarded(
+        self,
+        series: Any,
+        start: Any,
+        pre_count: Any,
+        post_count: Any,
+        granularity: Any,
+        kpi_kind: Any,
+        direction: Any,
+    ) -> bool:
         payload = self.payload
         if not isinstance(series, list) or not isinstance(start, date):
             return False
-        if not isinstance(pre_days, int) or not isinstance(post_days, int):
+        if isinstance(pre_count, bool) or isinstance(post_count, bool):
+            return False
+        if not isinstance(pre_count, int) or not isinstance(post_count, int):
             return False
         if start.isoformat() != payload.get("start_date"):
             return False
-        window = payload.get("window") or {}
+        expect_granularity = payload.get("granularity", "day")
+        expect_kpi = payload.get("kpi_kind") or ""
+        expect_direction = payload.get("expected_direction") or ""
+        if granularity != expect_granularity or kpi_kind != expect_kpi or direction != expect_direction:
+            return False
+        window = payload.get("window") if isinstance(payload.get("window"), dict) else {}
         if not isinstance(window, dict):
             return False
-        expect_pre = window["pre_days"] if "pre_days" in window else -1
-        expect_post = window["post_days"] if "post_days" in window else -1
-        if pre_days != expect_pre or post_days != expect_post:
+        if expect_granularity == "month":
+            expect_pre = window.get("pre_months", -1)
+            expect_post = window.get("post_months", -1)
+        else:
+            expect_pre = window.get("pre_days", -1)
+            expect_post = window.get("post_days", -1)
+        if isinstance(expect_pre, bool) or not isinstance(expect_pre, int):
+            expect_pre = -1
+        if isinstance(expect_post, bool) or not isinstance(expect_post, int):
+            expect_post = -1
+        if pre_count != expect_pre or post_count != expect_post:
             return False
         raw = payload.get("series")
         return isinstance(raw, list) and len(raw) == len(series)
@@ -288,17 +329,33 @@ def _bind_inputs(payload: dict[str, Any]) -> dict[str, Any]:
         except ValueError:
             start = date(1970, 1, 1)
     window = payload.get("window") if isinstance(payload.get("window"), dict) else {}
-    pre_days = window.get("pre_days", -1) if isinstance(window, dict) else -1
-    post_days = window.get("post_days", -1) if isinstance(window, dict) else -1
-    if isinstance(pre_days, bool) or not isinstance(pre_days, int):
-        pre_days = -1
-    if isinstance(post_days, bool) or not isinstance(post_days, int):
-        post_days = -1
+    granularity = payload.get("granularity", "day")
+    if not isinstance(granularity, str):
+        granularity = "day"
+    if granularity == "month":
+        pre_count = window.get("pre_months", -1) if isinstance(window, dict) else -1
+        post_count = window.get("post_months", -1) if isinstance(window, dict) else -1
+    else:
+        pre_count = window.get("pre_days", -1) if isinstance(window, dict) else -1
+        post_count = window.get("post_days", -1) if isinstance(window, dict) else -1
+    if isinstance(pre_count, bool) or not isinstance(pre_count, int):
+        pre_count = -1
+    if isinstance(post_count, bool) or not isinstance(post_count, int):
+        post_count = -1
+    kpi_kind = payload.get("kpi_kind") or ""
+    direction = payload.get("expected_direction") or ""
+    if not isinstance(kpi_kind, str):
+        kpi_kind = ""
+    if not isinstance(direction, str):
+        direction = ""
     return {
         "series": series,
         "start_date": start,
-        "pre_days": pre_days,
-        "post_days": post_days,
+        "pre_count": pre_count,
+        "post_count": post_count,
+        "granularity": granularity,
+        "kpi_kind": kpi_kind,
+        "expected_direction": direction,
     }
 
 

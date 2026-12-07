@@ -171,9 +171,12 @@ task remind_timesheet(period: Id) -> Bool
 - `student_t_p(t: Decimal, df: Decimal) -> Decimal`。両側のスチューデント t 確率。`P(|T| > |t|) = I_x(df/2, 1/2)`、`x = df / (df + t^2)`。正則化不完全ベータは float64 の連分数（Lentz）で、結果はその float の十進表現である。
 - `student_t_crit(df: Decimal) -> Decimal`。両側確率が 0.05 になる正の t。二分法で、確率の差が 1e-12 以下になるまで探す。95% 信頼区間の係数に使う。
 - `warn_list(flag: Bool, code: String) -> List<String>`。`flag` が真なら `[code]`、偽なら空。
-- `prepare_windows(series: List<Point>, start_date: Date, pre_days: Int, post_days: Int) -> WindowCut`。日付順に並べ、重複日は入力エラー、`null` は窓の中だけ数えて除く。窓は暦日で両端を含む。`pre` は `[start - pre_days, start - 1]`、`post` は `[start, start + post_days - 1]`。`-1` はその側を切らない。再標本化はしない。`Point` は `date: Date` と `value: Decimal`、`WindowCut` は `error: String`、`excluded: Int`、`pre: List<Decimal>`、`post: List<Decimal>` を、呼び出すプログラムが宣言する。
+- `concat(xs: List<String>, ys: List<String>) -> List<String>`。
+- `reason_codes(few, missing, overlap, source_change, low_count, opposite, within) -> List<String>`。真の旗だけを、この順のコードにする。
+- `least_squares(xs, ys, post_xs: List<Decimal>) -> TrendFit`。事前の点への通常の最小二乗直線と、事後の x への射影の平均。残差標準偏差の分母は `n - 2` で、`n < 3` のときは使わない。
+- `prepare_windows(series: List<Point>, start_date: Date, pre_count: Int, post_count: Int, granularity: String, kpi_kind: String, expected_direction: String) -> WindowCut`。日付順に並べ、重複日は入力エラー、`null` は窓の中だけ数えて除く。再標本化はしない。`granularity` は `day`（既定）か `month`。日次の窓は `window.pre_days` と `window.post_days` で、`pre` は `[start - N, start - 1]`、`post` は `[start, start + N - 1]`。月次の窓は `window.pre_months` と `window.post_months` で、系列の日付は月初（`YYYY-MM-01`）でなければ `not_month_start`。月次の `pre` は開始月の直前 N か月、`post` は開始月を含む N か月。`-1` はその側を切らない。使用範囲の欠月、他施策の開始日、データ源の変更日、2月から4月にかかるかもここで見る。`Point` と `WindowCut` と `TrendFit` は、呼び出すプログラムが宣言する。
 
-介入前後の平均、差、変化率、Welch の t、自由度、p、信頼区間は、これらの純関数を呼ぶ flow に書く。`examples/intervention_effect.etsah` がそれである。どちらかの側が 6 点未満のとき、flow は `small_sample` を警告する。点数が少ない t 検定は頼りにならず、前後差は因果の証明ではない。標本標準偏差、t、自由度、p、信頼区間は、どちらかが 2 点未満なら計算しない。
+介入前後の平均、差、変化率、Welch の t、自由度、p、信頼区間、トレンド調整後の差 `B - P`、その変化率 `(B - P) / |P| * 100`、判定は、これらの純関数を呼ぶ flow に書く。`examples/intervention_effect.etsah` がそれである。生の前後比較と Welch の結果は残す。判定 `verdict` は `effect`、`no_effect`、`insufficient_data` のいずれかで、施策が変化の原因だとは書かない。`insufficient_data` は、前後のどちらかが 3 点未満、月次の欠月、窓内の他施策、窓内のデータ源変更、`kpi_kind` が `count` で前後のどちらかの合計が 10 未満、のときである。それ以外はトレンド調整後の差を見る。想定方向（`up` または `down`。省略時は符号を問わない）へ `|B - P| > 2s` なら `effect`。`s` が 0 のときは 0 でない差を同じように扱う。逆方向に `|B - P| > 2s` なら `no_effect` と `opposite_change`。それ以外は `no_effect` と `within_noise`。どちらかの側が 6 点未満なら `small_sample`、窓が 2月から4月を含めば `seasonal_window` を警告する。点数が少ない t 検定は頼りにならず、前後差は因果の証明ではない。標本標準偏差、t、自由度、p、信頼区間は、どちらかが 2 点未満なら計算しない。
 
 リテラルの形:
 
