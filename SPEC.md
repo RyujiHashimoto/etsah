@@ -172,9 +172,9 @@ task remind_timesheet(period: Id) -> Bool
 - `student_t_crit(df: Decimal) -> Decimal`。両側確率が 0.05 になる正の t。上端の確率が 0.05 以下になるまで区間を広げ、その中を二分する。区間を作れないときは値を返さず失敗する。95% 信頼区間の係数に使う。
 - `warn_list(flag: Bool, code: String) -> List<String>`。`flag` が真なら `[code]`、偽なら空。
 - `concat(xs: List<String>, ys: List<String>) -> List<String>`。
-- `reason_codes(few, missing, overlap, source_change, low_count, opposite, within) -> List<String>`。真の旗だけを、この順のコードにする。
-- `least_squares(xs, ys, post_xs: List<Decimal>) -> TrendFit`。事前の点への通常の最小二乗直線と、事後の x への射影の平均。残差標準偏差の分母は `n - 2` で、`n < 3` のときは使わない。
-- `prepare_windows(series: List<Point>, start_date: Date, pre_count: Int, post_count: Int, granularity: String, kpi_kind: String, expected_direction: String) -> WindowCut`。切る系列、開始日、日数または月数、粒度、`kpi_kind`、想定方向は、flow が渡した引数である。他施策の開始日とデータ源の変更日は引数にないので、入力のその欄を使う。日付順に並べ、重複日は入力エラー、`null` は窓の中だけ数えて除く。再標本化はしない。`granularity` は `day`（既定）か `month`。日次の窓は `pre_count` と `post_count` を日数として、`pre` は `[start - N, start - 1]`、`post` は `[start, start + N - 1]`。月次は同じ二つを月数として、系列の日付は月初（`YYYY-MM-01`）でなければ `not_month_start`。月次の `pre` は開始月の直前 N か月、`post` は開始月を含む N か月。`-1` はその側を切らない。使用範囲の欠月、他施策の開始日、データ源の変更日、2月から4月にかかるかもここで見る。
+- `reason_codes(few, missing, overlap, source_change, low_count, opposite, within, trend) -> List<String>`。真の旗だけを、この順のコードにする。`trend` が真のときのコードは `trend_unavailable` で、並びの最後である。
+- `least_squares(xs, ys, post_xs: List<Decimal>) -> TrendFit`。事前の点への通常の最小二乗直線と、事後の x への射影の平均。残差標準偏差の分母は `n - 2` で、`n < 3` のときは使わない。事前の x がすべて同じ値のときは直線を決められない。そのとき `available` は偽で、数値は 0 である。失敗にはしない。
+- `prepare_windows(series: List<Point>, start_date: Date, pre_count: Int, post_count: Int, granularity: String, kpi_kind: String, expected_direction: String) -> WindowCut`。切る系列、開始日、日数または月数、粒度、`kpi_kind`、想定方向は、flow が渡した引数である。他施策の開始日とデータ源の変更日は引数にないので、入力のその欄を使う。日付順に並べ、重複日は入力エラー、`null` は窓の中だけ数えて除く。再標本化はしない。`granularity` は `day`（既定）か `month`。日次の窓は `pre_count` と `post_count` を日数として、`pre` は `[start - N, start - 1]`、`post` は `[start, start + N - 1]`。月次は同じ二つを月数として、系列の日付は月初（`YYYY-MM-01`）でなければ `not_month_start`。月次の `pre` は開始月の直前 N か月、`post` は開始月を含む N か月。`-1` はその側を切らない。JSON の `pre_days`、`post_days`、`pre_months`、`post_months` は整数である。`1.0` や `1e1` は整数ではないので `bad_window` で拒む。使用範囲の欠月、他施策の開始日、データ源の変更日、2月から4月にかかるかもここで見る。
 
 純関数の組み込みは、引数のラベルを結果へ運ぶ。`List<Point>` では `Point` のフィールドのラベルも運ぶ。結果のフィールドを読む値は、その結果のラベルを保つ。組み込み呼び出し自体は、その運ばれたラベルでは `E-IFLOW-ARG` にならない。運ばれた値を、ラベルを受け入れない引数や sink へ渡す呼び出しは、これまでどおり拒否する。同じ名前の op を宣言したときは、その op が組み込みに勝つ。
 
@@ -182,9 +182,9 @@ task remind_timesheet(period: Id) -> Bool
 
 - `Point`: `date: Date`、`value: Decimal`
 - `WindowCut`: `error: String`、`excluded: Int`、`pre`、`post`、`pre_x`、`post_x`（いずれも `List<Decimal>`）、`missing`、`overlap`、`source_change`、`seasonal`（いずれも `Bool`）、`missing_months`、`overlap_dates`、`source_change_dates`（いずれも `List<String>`）
-- `TrendFit`: `slope`、`intercept`、`projected_mean`、`residual_sd`（いずれも `Decimal`）、`has_sd: Bool`
+- `TrendFit`: `slope`、`intercept`、`projected_mean`、`residual_sd`（いずれも `Decimal`）、`has_sd: Bool`、`available: Bool`
 
-介入前後の平均、差、変化率、Welch の t、自由度、p、信頼区間、トレンド調整後の差 `B - P`、その変化率 `(B - P) / |P| * 100`、判定は、これらの純関数を呼ぶ flow に書く。`examples/intervention_effect.etsah` がそれである。生の前後比較と Welch の結果は残す。判定 `verdict` は `effect`、`no_effect`、`insufficient_data` のいずれかで、施策が変化の原因だとは書かない。`insufficient_data` は、前後のどちらかが 3 点未満、月次の欠月、窓内の他施策、窓内のデータ源変更、`kpi_kind` が `count` で前後のどちらかの合計が 10 未満、のときである。それ以外はトレンド調整後の差を見る。想定方向（`up` または `down`。省略時は符号を問わない）へ `|B - P| > 2s` なら `effect`。`s` が 0 のときは 0 でない差を同じように扱う。逆方向に `|B - P| > 2s` なら `no_effect` と `opposite_change`。それ以外は `no_effect` と `within_noise`。どちらかの側が 6 点未満なら `small_sample`、窓が 2月から4月を含めば `seasonal_window` を警告する。点数が少ない t 検定は頼りにならず、前後差は因果の証明ではない。標本標準偏差、t、自由度、p、信頼区間は、どちらかが 2 点未満なら計算しない。
+介入前後の平均、差、変化率、Welch の t、自由度、p、信頼区間、トレンド調整後の差 `B - P`、その変化率 `(B - P) / |P| * 100`、判定は、これらの純関数を呼ぶ flow に書く。`examples/intervention_effect.etsah` がそれである。和、平均、標本分散、最小二乗、差、変化率は、精度 28 桁の十進演算である。t の確率と臨界値は float64 のままである。生の前後比較と Welch の結果は残す。判定 `verdict` は `effect`、`no_effect`、`insufficient_data` のいずれかで、施策が変化の原因だとは書かない。`insufficient_data` は、前後のどちらかが 3 点未満、月次の欠月、窓内の他施策、窓内のデータ源変更、`kpi_kind` が `count` で前後のどちらかの合計が 10 未満、事前の x がすべて同じでトレンドを推定できない、のときである。最後のときは `trend_adjusted` は null で、理由 `trend_unavailable` が付く。生の結果は残す。それ以外はトレンド調整後の差を見る。想定方向（`up` または `down`。省略時は符号を問わない）へ `|B - P| > 2s` なら `effect`。`s` が 0 のときは 0 でない差を同じように扱う。逆方向に `|B - P| > 2s` なら `no_effect` と `opposite_change`。それ以外は `no_effect` と `within_noise`。どちらかの側が 6 点未満なら `small_sample`、窓が 2月から4月を含めば `seasonal_window` を警告する。点数が少ない t 検定は頼りにならず、前後差は因果の証明ではない。標本標準偏差、t、自由度、p、信頼区間は、どちらかが 2 点未満なら計算しない。
 
 リテラルの形:
 

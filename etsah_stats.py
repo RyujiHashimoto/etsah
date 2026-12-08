@@ -31,6 +31,7 @@ REASON_TEXT = {
     "low_count": "件数の合計が前後のどちらかで10未満です",
     "opposite_change": "トレンド調整後の変化は想定と逆方向です",
     "within_noise": "トレンド調整後の差は残差の2倍以内です",
+    "trend_unavailable": "事前の横軸が同じ値だけで、トレンドを推定できません",
 }
 _P_TARGET = 0.05
 _BETA_EPS = 3e-14
@@ -208,6 +209,7 @@ def reason_codes(
     low_count: bool,
     opposite: bool,
     within: bool,
+    trend: bool,
 ) -> list[str]:
     """Reason codes in a fixed order. The flow decides which flags are true."""
     codes: list[str] = []
@@ -225,6 +227,8 @@ def reason_codes(
         codes.append("opposite_change")
     if within:
         codes.append("within_noise")
+    if trend:
+        codes.append("trend_unavailable")
     return codes
 
 
@@ -238,7 +242,10 @@ def least_squares(
     """Ordinary least squares of y on x, and the mean projection on post_xs.
 
     ``residual_sd`` uses divisor ``n - 2`` and is meaningful only when ``n >= 3``
-    (``has_sd``). The flow computes ``B - P`` and the change rate itself.
+    (``has_sd``). ``available`` is false when every pre x is the same value, so
+    the line is not identified. The numbers are then zero and the caller keeps
+    the raw result with ``trend_adjusted`` null. The flow computes ``B - P``
+    and the change rate itself when the fit is available.
     """
     n = len(xs)
     if n < 2 or n != len(ys) or not post_xs:
@@ -249,7 +256,14 @@ def least_squares(
     sxy = decimal_sum([x * y for x, y in zip(xs, ys)])
     den = Decimal(n) * sxx - sx * sx
     if den == 0:
-        raise ValueError("least_squares x values are not distinct")
+        return {
+            "slope": Decimal(0),
+            "intercept": Decimal(0),
+            "projected_mean": Decimal(0),
+            "residual_sd": Decimal(0),
+            "has_sd": False,
+            "available": False,
+        }
     slope = (Decimal(n) * sxy - sx * sy) / den
     intercept = (sy - slope * sx) / Decimal(n)
     sse = Decimal(0)
@@ -265,6 +279,7 @@ def least_squares(
         "projected_mean": decimal_mean(projected),
         "residual_sd": residual,
         "has_sd": has_sd,
+        "available": True,
     }
 
 
@@ -590,10 +605,11 @@ def _verdict(
     post_mean: Optional[Decimal],
 ) -> tuple[str, list[str]]:
     few = pre_n < FEW_POINTS_N or post_n < FEW_POINTS_N
+    trend = fit is not None and not fit["available"]
     blocked = few or cut["missing"] or cut["overlap"] or cut["source_change"] or _low_count(payload, pre, post)
-    if blocked or fit is None or not fit["has_sd"] or post_mean is None:
+    if trend or blocked or fit is None or not fit["has_sd"] or post_mean is None:
         return "insufficient_data", reason_codes(
-            few, cut["missing"], cut["overlap"], cut["source_change"], _low_count(payload, pre, post), False, False
+            few, cut["missing"], cut["overlap"], cut["source_change"], _low_count(payload, pre, post), False, False, trend
         )
     adj = post_mean - fit["projected_mean"]
     residual = fit["residual_sd"]
@@ -604,8 +620,8 @@ def _verdict(
     if big and matches:
         return "effect", []
     if big and opposite:
-        return "no_effect", reason_codes(False, False, False, False, False, True, False)
-    return "no_effect", reason_codes(False, False, False, False, False, False, True)
+        return "no_effect", reason_codes(False, False, False, False, False, True, False, False)
+    return "no_effect", reason_codes(False, False, False, False, False, False, True, False)
 
 
 def _fit_or_none(cut: dict[str, Any], pre_n: int, post_n: int) -> Optional[dict[str, Any]]:
@@ -680,7 +696,7 @@ def _empty(error: str, excluded: int) -> dict[str, Any]:
 def _trend_public(
     fit: Optional[dict[str, Any]], post_mean: Optional[Decimal]
 ) -> dict[str, Any]:
-    if fit is None or post_mean is None:
+    if fit is None or post_mean is None or not fit["available"]:
         return {
             "slope": None,
             "intercept": None,

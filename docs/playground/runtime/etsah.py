@@ -1505,6 +1505,7 @@ def builtin_ops() -> list[OpDef]:
                 ("low_count", "Bool"),
                 ("opposite", "Bool"),
                 ("within", "Bool"),
+                ("trend", "Bool"),
             ],
             "List<String>",
         ),
@@ -1556,6 +1557,7 @@ _TREND_FIELDS = {
     "projected_mean": "Decimal",
     "residual_sd": "Decimal",
     "has_sd": "Bool",
+    "available": "Bool",
 }
 _BUILTIN_RECORDS = {
     "prepare_windows": {"Point": _POINT_FIELDS, "WindowCut": _WINDOW_FIELDS},

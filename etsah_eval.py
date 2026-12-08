@@ -43,6 +43,7 @@ def _fit_from_flow(raw: dict[str, Any]) -> dict[str, Any] | None:
         "projected_mean": _dec(raw["projected"]),
         "residual_sd": _dec(raw["residual_sd"]),
         "has_sd": bool(raw.get("has_sd")),
+        "available": True,
     }
 
 
@@ -164,6 +165,9 @@ class Interpreter:
             return etsah_stats._error("missing_field")
         if etsah_stats._parse_date(raw.get("start_date")) is None:
             return etsah_stats._error("bad_date")
+        window_error = _raw_window_error(raw, granularity)
+        if window_error:
+            return etsah_stats._error(window_error)
         built: dict[str, Any] = {"series": series, "start_date": _date_text(start)}
         if isinstance(granularity, str) and granularity:
             built["granularity"] = granularity
@@ -407,6 +411,31 @@ def _date_text(value: Any) -> Any:
     if isinstance(value, date):
         return value.isoformat()
     return value
+
+
+def _raw_window_error(raw: dict[str, Any], granularity: Any) -> Optional[str]:
+    """Reject a JSON window that is not a map of non-negative integers.
+
+    ``1.0`` and ``1e1`` are floats, so they are ``bad_window``. An invalid
+    granularity is left for ``prepare_windows`` to report.
+    """
+    if "window" not in raw:
+        return None
+    window = raw["window"]
+    if window is None or not isinstance(window, dict):
+        return "bad_window"
+    mode = granularity if isinstance(granularity, str) and granularity else "day"
+    if mode not in ("day", "month"):
+        return None
+    keys = {"pre_months", "post_months"} if mode == "month" else {"pre_days", "post_days"}
+    if any(key not in keys for key in window):
+        return "bad_window"
+    try:
+        for value in window.values():
+            etsah_stats._window_bound(value)
+    except ValueError as exc:
+        return str(exc)
+    return None
 
 
 def _window_from_args(granularity: Any, pre_count: Any, post_count: Any) -> dict[str, Any]:

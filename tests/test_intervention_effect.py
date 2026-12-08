@@ -14,8 +14,9 @@ from pathlib import Path
 
 import support  # noqa: F401
 from etsah import Parser
+import etsah_stats
 from etsah_eval import EvalError, Interpreter, load_intervention_program, run_intervention
-from etsah_stats import intervention_effect, sample_variance, student_t_crit, student_t_p
+from etsah_stats import intervention_effect, least_squares, sample_variance, student_t_crit, student_t_p
 from support import ROOT, check, codes, parse
 
 EXAMPLE = ROOT / "examples" / "intervention_effect.etsah"
@@ -298,6 +299,8 @@ class TestInterventionEffect(unittest.TestCase):
             ({**base, "start_date": "2026-02-31"}, "bad_date"),
             ({**base, "extra": 1}, "unknown_field"),
             ({**base, "window": {"pre_days": -3}}, "bad_window"),
+            ({**base, "window": {"pre_days": 1.0}}, "bad_window"),
+            ({**base, "window": {"post_days": 1e1}}, "bad_window"),
             ({**base, "series": [{"date": "2026-01-01", "value": float("nan")}, {"date": "2026-01-02", "value": 2}]}, "bad_number"),
             ({**base, "series": [{"date": "2026-01-01", "value": float("inf")}, {"date": "2026-01-02", "value": 2}]}, "bad_number"),
         ]
@@ -307,6 +310,59 @@ class TestInterventionEffect(unittest.TestCase):
                 self.assertEqual(result["error"], code)
                 self.assertIsNone(result["diff"])
                 self.assertEqual(result["warnings"], [])
+
+    def test_identical_pre_x_keeps_the_raw_result(self) -> None:
+        payload = {
+            "series": [
+                {"date": "2026-05-01", "value": 10},
+                {"date": "2026-05-02", "value": 12},
+                {"date": "2026-05-03", "value": 11},
+                {"date": "2026-05-04", "value": 13},
+                {"date": "2026-05-05", "value": 30},
+                {"date": "2026-05-06", "value": 32},
+                {"date": "2026-05-07", "value": 31},
+                {"date": "2026-05-08", "value": 33},
+            ],
+            "start_date": "2026-05-05",
+            "window": {"pre_days": 4, "post_days": 4},
+        }
+        real = etsah_stats.prepare_windows
+
+        def identical_x(body: dict) -> dict:
+            cut = real(body)
+            if not cut["error"]:
+                cut["pre_x"] = [Decimal(0) for _ in cut["pre_x"]]
+            return cut
+
+        etsah_stats.prepare_windows = identical_x
+        try:
+            result = self._agree(payload)
+        finally:
+            etsah_stats.prepare_windows = real
+        self.assertIsNone(result["error"])
+        self.assertEqual(result["diff"], Decimal(20))
+        self.assertIsNotNone(result["t"])
+        self.assertEqual(result["verdict"], "insufficient_data")
+        self.assertEqual([item["code"] for item in result["reasons"]], ["trend_unavailable"])
+        self.assertEqual(
+            result["trend_adjusted"],
+            {
+                "slope": None,
+                "intercept": None,
+                "projected_post_mean": None,
+                "diff": None,
+                "change_rate_pct": None,
+                "change_rate_reason": None,
+                "residual_sd": None,
+            },
+        )
+        direct = least_squares(
+            [Decimal(1), Decimal(1), Decimal(1)],
+            [Decimal(2), Decimal(5), Decimal(9)],
+            [Decimal(4)],
+        )
+        self.assertFalse(direct["available"])
+        self.assertEqual(direct["slope"], Decimal(0))
 
     def test_builtin_call_has_no_effect(self) -> None:
         diags = check(
@@ -363,6 +419,14 @@ class TestQodoFixes(unittest.TestCase):
             """
         )
         self.assertTrue(any("WindowCut.note" in d.message for d in extra if d.code == "E-TYPE"))
+
+    def test_least_squares_builtin_reports_identical_x(self) -> None:
+        fit = Interpreter(Parser(EXAMPLE.read_text(encoding="utf-8")).parse(), {}).call(
+            "least_squares",
+            [[Decimal(3), Decimal(3)], [Decimal(1), Decimal(4)], [Decimal(5)]],
+        )
+        self.assertFalse(fit["available"])
+        self.assertEqual(fit["has_sd"], False)
 
     def test_user_operation_shadows_a_builtin(self) -> None:
         diags = check(
