@@ -36,7 +36,7 @@ proutc = "prout_patterns.proutc:main"
 prout-mcp = "prout_mcp.server:main"
 
 [tool.setuptools]
-py-modules = ["etsah", "etsah_api", "etsah_import", "prout", "prout_api", "prout_import", "render"]
+py-modules = ["etsah", "etsah_api", "etsah_import", "etsah_eval", "etsah_stats", "prout", "prout_api", "prout_import", "render"]
 # registry, examples, and bench hold data, not Python modules. They are
 # listed so setuptools ships those directories with the package. A data
 # directory that is not listed is treated as an undeclared package and
@@ -64,3 +64,6 @@ etsah_patterns = [
 "etsah_patterns.registry" = ["*.json"]
 "etsah_patterns.examples" = ["*.etsah"]
 "etsah_patterns.bench" = ["*.etsah", "*.json"]
+
+[tool.setuptools.data-files]
+"share/etsah/examples" = ["examples/intervention_effect.etsah"]

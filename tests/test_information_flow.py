@@ -652,5 +652,59 @@ class TestSerialization(unittest.TestCase):
         self.assertEqual(payload["context"]["actual_labels"], ["pii"])
 
 
+def _window_program(secret: bool) -> str:
+    value = "value: Decimal @secret" if secret else "value: Decimal"
+    return f"""
+    label secret
+    policy
+      sink net(analytics) rejects secret
+    type Point {{
+      date: Date
+      {value}
+    }}
+    type WindowCut {{
+      error: String
+      excluded: Int
+      pre: List<Decimal>
+      post: List<Decimal>
+      pre_x: List<Decimal>
+      post_x: List<Decimal>
+      missing: Bool
+      overlap: Bool
+      source_change: Bool
+      seasonal: Bool
+      missing_months: List<String>
+      overlap_dates: List<String>
+      source_change_dates: List<String>
+    }}
+    op publish(value: Decimal) -> Bool
+      eff net(analytics)
+      sends value -> net(analytics)
+      impl native
+    flow publish_mean(series: List<Point>) -> Bool
+      eff net(analytics)
+      let cut = prepare_windows(series, 2026-01-02, 1, 1, "day", "", "")
+      let avg = mean(cut.pre)
+      return publish(avg)
+    """
+
+
+class TestBuiltinLabelPropagation(unittest.TestCase):
+    def test_secret_point_value_reaches_the_sink(self) -> None:
+        diags = run(_window_program(True))
+        errors = [d for d in diags if d.severity == "error"]
+        self.assertTrue(errors)
+        self.assertIn("E-IFLOW-ARG", codes(errors))
+        text = " ".join(d.message for d in errors)
+        self.assertIn("secret", text)
+        self.assertIn("publish", text)
+        self.assertNotIn("prepare_windows", text)
+        self.assertNotIn("mean", text)
+
+    def test_unlabeled_point_value_passes(self) -> None:
+        diags = run(_window_program(False))
+        self.assertEqual(codes(diags, "error"), [])
+
+
 if __name__ == "__main__":
     unittest.main()
