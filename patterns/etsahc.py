@@ -274,6 +274,17 @@ _SINK_EFFECT = re.compile(r"(read|write|net|spend|emit|notify)\(([A-Za-z0-9_.*-]
 _POLICY_SINK_EFFECT = re.compile(r"(write|net|spend|emit|notify)\(([A-Za-z0-9_.*-]+)\)")
 
 
+def _concrete_sink(effect: str) -> bool:
+    """A policy sink with one target and no `*`.
+
+    The target grammar is `_POLICY_SINK_EFFECT`, which allows a leading digit
+    (`net(123.example)`). A wildcard, an embedded `*`, or a target outside
+    that grammar is not concrete.
+    """
+    match = _POLICY_SINK_EFFECT.fullmatch(effect)
+    return bool(match and "*" not in match.group(2))
+
+
 def _label_list(raw: str, line: int) -> list[str]:
     labels = [part.strip() for part in raw.split(",") if part.strip()]
     for label in labels:
@@ -613,6 +624,12 @@ def validate_manifest(m: PatternManifest) -> list[str]:
     for slot_name, spec in m.slots.items():
         if spec.get("type") == "enum" and not spec.get("values"):
             errors.append(f"slot {slot_name!r} enum needs values")
+        if "carries" not in spec:
+            continue
+        if spec.get("carries") is not True:
+            errors.append(f"slot {slot_name!r} carries must be true")
+        elif spec.get("type") != "string":
+            errors.append(f"slot {slot_name!r} carries is only valid on a string slot")
     for fname, ftype in m.field_types.items():
         if not isinstance(ftype, str) or not re.fullmatch(r"[A-Za-z_]\w*", ftype):
             errors.append(f"field {fname!r} has a bad type {ftype!r}")
@@ -1026,6 +1043,21 @@ def check_pattern_policy(
                 err(
                     "E-ENTITY",
                     f"{owner.name} needs field {raw!r} for {pattern.name} slot {slot_name}",
+                    pattern.line,
+                )
+        if spec.get("carries") is True and kind == "string":
+            value = slot_value(raw)
+            if entity is None:
+                err(
+                    "E-ENTITY",
+                    f"pattern {pattern.name} slot {slot_name} carries {value!r}, "
+                    "but no entity is resolved",
+                    pattern.line,
+                )
+            elif value not in entity.fields:
+                err(
+                    "E-ENTITY",
+                    f"{entity.name} needs field {value!r} for {pattern.name} slot {slot_name}",
                     pattern.line,
                 )
     for slot_name, spec in manifest.slots.items():
@@ -1775,6 +1807,7 @@ def analyze_security(app: App, registry: dict[str, PatternManifest]) -> Security
         }
 
     pattern_sink_effects: set[str] = set()
+    pending_wildcard_rejects: list[tuple[str, str, set[str]]] = []
 
     for use in app.patterns:
         manifest = registry.get(use.name)
@@ -1845,8 +1878,10 @@ def analyze_security(app: App, registry: dict[str, PatternManifest]) -> Security
 
         covered_entities: set[str] = set()
         for source in (policy.get("sources") or {}):
-            resolved_source, _field = _resolve_source(source, use, entity)
-            if resolved_source:
+            resolved_source, field = _resolve_source(source, use, entity)
+            # A field source such as entity.email does not cover the rest of
+            # the entity. An optional slot naming that entity is still unsourced.
+            if resolved_source and not field:
                 covered_entities.add(resolved_source.split(".", 1)[0])
         for slot_name, spec in manifest.slots.items():
             if not isinstance(spec, dict) or spec.get("type") != "entity":
@@ -1865,20 +1900,31 @@ def analyze_security(app: App, registry: dict[str, PatternManifest]) -> Security
 
         pattern_rejects: dict[str, set[str]] = {}
         carried_fields: list[tuple[str, str, set[str]]] = []
-        if entity is not None:
-            for slot_name, spec in manifest.slots.items():
-                # A string slot whose value is a field on the pattern entity
-                # names data that the generated app reads (assignee, upload
-                # field). Field-typed slots such as an idempotency key name a
-                # column, not payload sent to every sink.
-                if not isinstance(spec, dict) or spec.get("type") != "string":
-                    continue
-                if slot_name not in use.slots:
-                    continue
-                value = slot_value(use.slots[slot_name])
-                if value not in entity.fields:
-                    continue
-                carried_fields.append((slot_name, value, _source_labels(app, entity.name, value)))
+        for slot_name, spec in manifest.slots.items():
+            # Only slots marked carries name payload. A string slot whose
+            # value happens to match a field (refund max, a provider name)
+            # is configuration, not data sent to every sink. An omitted
+            # optional slot is not a payload reference.
+            if not isinstance(spec, dict) or spec.get("carries") is not True:
+                continue
+            if spec.get("type") != "string" or slot_name not in use.slots:
+                continue
+            value = slot_value(use.slots[slot_name])
+            if entity is None or value not in entity.fields:
+                problem(
+                    "E-ENTITY",
+                    f"pattern {use.name} slot {slot_name} carries {value!r}, "
+                    "but that field is not on the resolved entity",
+                    use.line,
+                )
+                continue
+            carried = _source_labels(app, entity.name, value)
+            carried_fields.append((slot_name, value, carried))
+            whole = f"read({entity.name})"
+            field_source = f"read({entity.name}.{value})"
+            if whole not in flow["sources"] and field_source not in flow["sources"]:
+                flow["sources"].append(field_source)
+            flow["labels"] = sorted(set(flow["labels"]) | carried)
 
         for effect, labels in (policy.get("rejects", {}) or {}).items():
             resolved = _resolve_effect(effect, use)
@@ -1886,8 +1932,7 @@ def analyze_security(app: App, registry: dict[str, PatternManifest]) -> Security
 
         for effect, rule in (policy.get("sinks", {}) or {}).items():
             resolved = _resolve_effect(effect, use)
-            sink_match = _SINK_EFFECT.fullmatch(resolved)
-            if sink_match and sink_match.group(2) == "*":
+            if not _concrete_sink(resolved):
                 problem(
                     "E-POLICY",
                     f"pattern {use.name} sink {resolved} does not name a concrete target",
@@ -1920,9 +1965,7 @@ def analyze_security(app: App, registry: dict[str, PatternManifest]) -> Security
                 # actually sends. Replace it with the pattern's effective set.
                 merged["accepts"] = []
                 pattern_sink_effects.add(resolved)
-            merged["accepts"] = sorted(set(merged["accepts"]) | (needed & app_accepts))
-            merged["rejects"] = sorted(set(merged["rejects"]) | app_rejects)
-            flow["sinks"].append(resolved)
+            accepted_payload: set[str] = set()
             for slot_name, value, carried in carried_fields:
                 for label in sorted(carried):
                     if label in app_rejects or label not in app_accepts:
@@ -1932,8 +1975,21 @@ def analyze_security(app: App, registry: dict[str, PatternManifest]) -> Security
                             f"which {resolved} does not accept",
                             use.line,
                         )
+                    else:
+                        accepted_payload.add(label)
+            merged["accepts"] = sorted(
+                set(merged["accepts"]) | (needed & app_accepts) | accepted_payload
+            )
+            merged["rejects"] = sorted(set(merged["rejects"]) | app_rejects)
+            flow["sinks"].append(resolved)
 
         for resolved, labels in pattern_rejects.items():
+            match = _SINK_EFFECT.fullmatch(resolved)
+            if match and match.group(2) == "*":
+                # Concrete app rules are known only after every pattern sink
+                # has been recorded. Resolve the wildcard then.
+                pending_wildcard_rejects.append((use.name, resolved, set(labels)))
+                continue
             app_accepts, app_rejects = _app_sink_rule(app, resolved)
             # A pattern reject the app explicitly accepts is not enforced.
             # Do not record it as a reject, or the report will claim the label
@@ -1988,9 +2044,58 @@ def analyze_security(app: App, registry: dict[str, PatternManifest]) -> Security
         if entry not in report.declassify:
             report.declassify.append(entry)
 
-    # `net(*) rejects secret` applies to every concrete net sink. Resolve the
-    # wildcard into the concrete rules so a narrower `net(email) accepts
-    # secret` cannot silently override it.
+    # A pattern `net(*) rejects secret` is not a proof about a concrete sink
+    # whose app rule accepts secret. Record that exception as unresolved, leave
+    # the reject off that sink, and do not claim `no secret to net(*)`. An
+    # explicit app wildcard reject is still additive, below.
+    for pattern_name, resolved, labels in pending_wildcard_rejects:
+        kind = resolved.split("(", 1)[0]
+        concrete = [
+            effect
+            for effect in report.sinks
+            if effect.startswith(f"{kind}(")
+            and _concrete_sink(effect)
+        ]
+        exception_labels: set[str] = set()
+        for effect in concrete:
+            app_accepts, app_rejects = _app_sink_rule(app, effect)
+            permitted = (labels & app_accepts) - app_rejects
+            if not permitted:
+                continue
+            exception_labels |= permitted
+            report.unresolved.append(
+                f"pattern {pattern_name}: app policy accepts {sorted(permitted)} at {effect}, "
+                "so the pattern reject is not enforced"
+            )
+        app_accepts_w, app_rejects_w = _app_sink_rule(app, resolved)
+        overridden = (labels & app_accepts_w) - app_rejects_w - exception_labels
+        if overridden:
+            report.unresolved.append(
+                f"pattern {pattern_name}: app policy accepts {sorted(overridden)} at {resolved}, "
+                "so the pattern reject is not enforced"
+            )
+        # A label any concrete sink accepts is not a wildcard guarantee.
+        # Sinks that do not accept it still record the reject.
+        enforced_on_wildcard = labels - exception_labels - overridden
+        if enforced_on_wildcard:
+            merged = report.sinks.setdefault(resolved, {"accepts": [], "rejects": []})
+            merged["rejects"] = sorted(set(merged.get("rejects", [])) | enforced_on_wildcard)
+        for effect in concrete:
+            app_accepts, app_rejects = _app_sink_rule(app, effect)
+            permitted = (labels & app_accepts) - app_rejects
+            # The wildcard's own allow list does not permit the label here.
+            # Dropping it would hide a concrete block whenever the wildcard
+            # accepts a label this destination does not.
+            apply = labels - permitted
+            if not apply:
+                continue
+            rule = report.sinks[effect]
+            rule["rejects"] = sorted(set(rule.get("rejects", [])) | apply)
+
+    # App `net(*) rejects secret` applies to every concrete net sink. A
+    # narrower `net(email) accepts secret` does not override that app reject.
+    # Pattern rejects that an app concrete rule accepts were left off the
+    # wildcard set above, so this copy does not put them back.
     for effect in list(report.sinks):
         if effect.endswith("(*)"):
             continue
