@@ -235,7 +235,7 @@ Five-minute tour: [docs/en/agents-quickstart.md](docs/en/agents-quickstart.md). 
 
 ## Check a pull request
 
-The composite action at the root of this repository checks `.etsah` files. Each diagnostic is a GitHub annotation (`::error file=...,line=...::`). It sets up Python, installs Etsah from the action checkout with `pip`, and runs `etsah check`. Nothing is published to PyPI. Tags are not published. Pin `@main`. A copy-paste workflow is [docs/github-action.yml](docs/github-action.yml). That file is an example. It is not a workflow of this repository.
+The composite action at the root of this repository checks `.etsah` files. Each diagnostic is a GitHub annotation (`::error file=...,line=...::`). It sets up Python, copies this action to the runner's temporary directory, installs that copy with `python3 -I -m pip`, and runs `etsah check`. A module named `pip` in the caller checkout is not executed, and the install does not write a build directory into that checkout. Nothing is published to PyPI. Tags are not published. Pin `@main`. A copy-paste workflow is [docs/github-action.yml](docs/github-action.yml). That file is an example. It is not a workflow of this repository.
 
 ```yaml
 on:

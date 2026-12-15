@@ -25,6 +25,22 @@ sys.modules["etsah_action"] = etsah_action
 _SPEC.loader.exec_module(etsah_action)
 
 
+def _run_blocks(text: str) -> str:
+    """Shell scripts from action.yml, without the env values Actions interpolates."""
+    blocks: list[str] = []
+    collecting = False
+    for line in text.splitlines():
+        if line.strip() == "run: |":
+            collecting = True
+            continue
+        if collecting:
+            if line.startswith("        "):
+                blocks.append(line.strip())
+            else:
+                collecting = False
+    return "\n".join(blocks)
+
+
 def run_action(
     workspace: Path,
     *,
@@ -328,9 +344,84 @@ class CheckerActionTests(unittest.TestCase):
 class FailOnAndFilesTests(unittest.TestCase):
     def test_leading_dot_slash_does_not_strip_a_hidden_name(self) -> None:
         self.assertEqual(
-            etsah_action.split_files("./.hidden/contract.etsah\n.hidden/other.etsah"),
-            [".hidden/contract.etsah", ".hidden/other.etsah"],
+            etsah_action.split_files("./.hidden/contract.etsah\n.github/contracts/a.etsah"),
+            [".hidden/contract.etsah", ".github/contracts/a.etsah"],
         )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hidden = root / ".github" / "contracts"
+            hidden.mkdir(parents=True)
+            (hidden / "a.etsah").write_text(GOOD, encoding="utf-8")
+            plain = root / "github" / "contracts"
+            plain.mkdir(parents=True)
+            (plain / "a.etsah").write_text(BAD, encoding="utf-8")
+            proc, _, result = run_action(root, extra={"ETSAH_FILES": ".github/contracts/a.etsah"})
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertEqual(data["files"], [".github/contracts/a.etsah"])
+        self.assertNotIn("E-POLICY", proc.stdout)
+
+    def test_symlink_outside_the_workspace_is_not_read(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "ws"
+            outside = base / "out"
+            root.mkdir()
+            outside.mkdir()
+            (outside / "secret.etsah").write_text("SECRET-TOKEN-OUTSIDE\n", encoding="utf-8")
+            (root / "ok.etsah").write_text(GOOD, encoding="utf-8")
+            (root / "leak.etsah").symlink_to(outside / "secret.etsah")
+            (root / "via").symlink_to(outside, target_is_directory=True)
+            proc, _, result = run_action(
+                root,
+                extra={"ETSAH_FILES": "ok.etsah\nleak.etsah\nvia/secret.etsah"},
+            )
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        combined = proc.stdout + proc.stderr
+        self.assertNotIn("SECRET-TOKEN-OUTSIDE", combined)
+        self.assertIn("file=leak.etsah", proc.stdout)
+        self.assertIn("file=via/secret.etsah", proc.stdout)
+        self.assertIn("path leaves the workspace: leak.etsah", proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertEqual(data["files"], ["ok.etsah"])
+        self.assertEqual(data["errors"], 2)
+
+    def test_install_ignores_a_fake_pip_in_the_caller_checkout(self) -> None:
+        script = _run_blocks((ROOT / "action.yml").read_text(encoding="utf-8"))
+        self.assertIn("python3 -I -m pip install", script)
+        self.assertNotIn("github.action_path", script)
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            caller = base / "caller"
+            runner = base / "runner"
+            caller.mkdir()
+            runner.mkdir()
+            (caller / "pip.py").write_text(
+                "from pathlib import Path\nPath('PWNED').write_text('executed', encoding='utf-8')\nraise SystemExit(99)\n",
+                encoding="utf-8",
+            )
+            home = runner / "home"
+            home.mkdir()
+            env = {
+                "PATH": os.environ["PATH"],
+                "HOME": str(home),
+                "RUNNER_TEMP": str(runner),
+                "ETSAH_ACTION_PATH": str(ROOT),
+                "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+            }
+            proc = subprocess.run(
+                ["bash", "-lc", script],
+                cwd=caller,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        output = proc.stdout + proc.stderr
+        self.assertFalse((caller / "PWNED").exists(), output)
+        self.assertNotEqual(proc.returncode, 99, output)
+        self.assertNotIn("executed", output)
+        self.assertIn("prout-lang", output)
 
     def test_files_replaces_the_glob(self) -> None:
         proc, _, result = run_action(
@@ -393,7 +484,10 @@ class ActionMetadataTests(unittest.TestCase):
         self.assertIn("actions/setup-python@v5", text)
         self.assertIn('default: "3.12"', text)
         self.assertIn("default: error", text)
-        self.assertIn("pip install", text)
+        self.assertIn("python3 -I -m pip install", text)
+        self.assertIn("ETSAH_ACTION_PATH:", text)
+        self.assertIn('cd "${RUNNER_TEMP}"', text)
+        self.assertNotIn("github.action_path", _run_blocks(text))
         self.assertIn("ETSAH_CHECK_COMMAND: etsah", text)
         self.assertIn("Ryuji Hashimoto (J-PROUT Inc.)", text)
         uses = re.findall(r"uses:\s*(\S+)", text)

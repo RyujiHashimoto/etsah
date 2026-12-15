@@ -114,7 +114,9 @@ def matching_files(root: Path, patterns: list[str]) -> list[str]:
     for pattern in patterns:
         validate_pattern(pattern)
         for name in glob.glob(pattern, root_dir=root, recursive=True):
-            relative = Path(name).as_posix().lstrip("./")
+            relative = Path(name).as_posix()
+            while relative.startswith("./"):
+                relative = relative[2:]
             parts = PurePosixPath(relative).parts
             if not relative or any(part in _SKIP_DIRS for part in parts):
                 continue
@@ -327,6 +329,24 @@ def workspace_root() -> Path:
     return Path.cwd().resolve()
 
 
+def path_problem(workspace: Path, relative: str) -> Optional[str]:
+    """Why ``relative`` cannot be checked, or None when it is a file inside the workspace.
+
+    ``Path.resolve`` follows a symlinked file or a symlinked parent. A target
+    outside the workspace is rejected. The returned text names the path the
+    caller wrote, not the resolved location.
+    """
+    root = workspace.resolve()
+    candidate = (root / relative).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return f"path leaves the workspace: {relative}"
+    if not candidate.is_file():
+        return f"no such file: {relative}"
+    return None
+
+
 def check_command() -> Optional[list[str]]:
     """Command that runs ``etsah check``. Unset keeps the in-process checker.
 
@@ -416,8 +436,9 @@ def check_files(
     if command is not None:
         findings: list[Finding] = []
         for rel in files:
-            if not (workspace / rel).is_file():
-                findings.append(Finding(rel, 0, "E-ACTION", "error", f"no such file: {rel}"))
+            problem = path_problem(workspace, rel)
+            if problem:
+                findings.append(Finding(rel, 0, "E-ACTION", "error", problem))
                 continue
             findings.extend(check_file_with_command(command, workspace, rel, allow_net, deny_net))
         return findings
@@ -429,6 +450,10 @@ def check_files(
 
     findings = []
     for rel in files:
+        problem = path_problem(workspace, rel)
+        if problem:
+            findings.append(Finding(rel, 0, "E-ACTION", "error", problem))
+            continue
         try:
             result = check_file(workspace / rel, allow_net=allow_net, deny_net=deny_net)
         except OSError as ex:
@@ -442,13 +467,16 @@ def check_files(
     return findings
 
 
-def exit_code(fail_on: str, errors: int, warnings: int) -> int:
+def exit_code(fail_on: str, errors: int, warnings: int, *, action_error: bool) -> int:
     """Match ``etsah check`` unless the caller asks for another failure rule.
 
     ``error`` exits 1 when there is an error, including a file that cannot
     be read or parsed, and exits 0 when the only findings are warnings.
-    ``warning`` also exits 1 for a warning. ``never`` exits 0.
+    ``warning`` also exits 1 for a warning. ``never`` exits 0 for checker
+    results. An action configuration error still exits 1.
     """
+    if action_error:
+        return 1
     if fail_on == "never":
         return 0
     if fail_on == "warning":
@@ -512,9 +540,6 @@ def main() -> int:
             raise ActionError("fail-on must be error, warning, or never")
         listed = split_files(files_text)
         if listed:
-            missing = [item for item in listed if not (workspace / item).is_file()]
-            if missing:
-                raise ActionError("no such file: " + ", ".join(missing))
             files = listed
         else:
             patterns = split_globs(glob_text)
@@ -535,6 +560,17 @@ def main() -> int:
                     if not files:
                         notice = "No changed file matches the glob."
         findings = check_files(action, workspace, files, allow_net, deny_net)
+        skipped = {
+            item.file
+            for item in findings
+            if item.code == "E-ACTION"
+            and item.file
+            and (
+                item.message.startswith("path leaves the workspace:")
+                or item.message.startswith("no such file:")
+            )
+        }
+        files = [item for item in files if item not in skipped]
     except ActionError as ex:
         findings = [Finding("", 0, "E-ACTION", "error", str(ex))]
         files = []
@@ -561,7 +597,8 @@ def main() -> int:
     write_output("warnings", str(len(warnings)))
     write_output("checked", ",".join(files))
     write_output("error-codes", ",".join(sorted({item.code for item in errors})))
-    return exit_code(fail_on, len(errors), len(warnings))
+    action_error = any(item.code == "E-ACTION" for item in findings)
+    return exit_code(fail_on, len(errors), len(warnings), action_error=action_error)
 
 
 if __name__ == "__main__":

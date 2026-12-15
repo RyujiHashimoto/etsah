@@ -241,7 +241,7 @@ usage: etsah-mcp [mcp]
 
 ## プルリクエストの検査
 
-リポジトリ直下の composite action は `.etsah` ファイルを検査し、診断を GitHub の注釈（`::error file=...,line=...::`）として出します。Python を用意し、この action のチェックアウトから `pip install` して `etsah check` を実行します。PyPI には出していません。タグは未公開です。`@main` を指定してください。写して使えるワークフローは [docs/github-action.yml](docs/github-action.yml) です。これは例であり、このリポジトリのワークフローではありません。
+リポジトリ直下の composite action は `.etsah` ファイルを検査し、診断を GitHub の注釈（`::error file=...,line=...::`）として出します。Python を用意し、この action をランナーの一時ディレクトリへコピーしてから `python3 -I -m pip` でインストールし、`etsah check` を実行します。呼び出し元のチェックアウトに `pip` というモジュールがあっても、それは実行されません。インストールは呼び出し元のツリーに build ディレクトリを書きません。PyPI には出していません。タグは未公開です。`@main` を指定してください。写して使えるワークフローは [docs/github-action.yml](docs/github-action.yml) です。これは例であり、このリポジトリのワークフローではありません。
 
 ```yaml
 on:

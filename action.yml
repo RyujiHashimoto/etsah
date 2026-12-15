@@ -6,8 +6,9 @@ inputs:
   files:
     description: >
       Newline-separated paths, relative to the workspace. When this is
-      non-empty it is the file list, and glob is not used. A missing path
-      fails the check.
+      non-empty it is the file list, and glob is not used. A missing path,
+      or a path that resolves outside the workspace, is reported for that
+      file. Other listed files are still checked.
     required: false
     default: ""
   glob:
@@ -22,7 +23,9 @@ inputs:
       error (default) fails the job when etsah check would exit non-zero:
       an error or a file that cannot be read or parsed. A warning does not
       fail the job. warning also fails when the checker reports a warning.
-      never prints the result and exits 0.
+      never prints checker results and exits 0. A missing path, a path
+      outside the workspace, or another action configuration error still
+      fails the job.
     required: false
     default: error
   scope:
@@ -73,12 +76,22 @@ runs:
 
     - name: Install Etsah from this action
       shell: bash
-      run: python3 -m pip install --disable-pip-version-check "${{ github.action_path }}"
+      env:
+        ETSAH_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -eu
+        stage="${RUNNER_TEMP}/etsah-action-src"
+        rm -rf "$stage"
+        mkdir -p "$stage"
+        cp -a "${ETSAH_ACTION_PATH}/." "$stage/"
+        cd "${RUNNER_TEMP}"
+        python3 -I -m pip install --disable-pip-version-check "$stage"
 
     - name: Check Etsah files
       id: check
       shell: bash
       env:
+        ETSAH_ACTION_PATH: ${{ github.action_path }}
         ETSAH_FILES: ${{ inputs.files }}
         ETSAH_GLOB: ${{ inputs.glob }}
         ETSAH_FAIL_ON: ${{ inputs.fail-on }}
@@ -86,4 +99,4 @@ runs:
         ETSAH_ALLOW_NET: ${{ inputs.allow-net }}
         ETSAH_DENY_NET: ${{ inputs.deny-net }}
         ETSAH_CHECK_COMMAND: etsah
-      run: python3 "${{ github.action_path }}/scripts/etsah_action.py"
+      run: python3 "${ETSAH_ACTION_PATH}/scripts/etsah_action.py"
