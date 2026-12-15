@@ -1,0 +1,4691 @@
+{
+ "reference": "RyujiHashimoto/etsah PR #105 head b297684 etsah_stats.intervention_effect",
+ "tolerance": "1e-9 absolute or relative",
+ "cases": [
+  {
+   "name": "etsah_test_input_errors_1",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 1}, {\"date\": \"2026-01-01\", \"value\": 2}], \"start_date\": \"2026-01-02\"}",
+   "expected": {
+    "error": "duplicate_date",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_input_errors_2",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": \"1\"}, {\"date\": \"2026-01-02\", \"value\": 2}], \"start_date\": \"2026-01-02\"}",
+   "expected": {
+    "error": "bad_number",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_input_errors_3",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": true}, {\"date\": \"2026-01-02\", \"value\": 2}], \"start_date\": \"2026-01-02\"}",
+   "expected": {
+    "error": "bad_number",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_input_errors_4",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 1, \"note\": \"x\"}, {\"date\": \"2026-01-02\", \"value\": 2}], \"start_date\": \"2026-01-02\"}",
+   "expected": {
+    "error": "unknown_field",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_input_errors_5",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 1}, {\"date\": \"2026-01-02\", \"value\": 2}], \"start_date\": \"2026-02-31\"}",
+   "expected": {
+    "error": "bad_date",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_input_errors_6",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 1}, {\"date\": \"2026-01-02\", \"value\": 2}], \"start_date\": \"2026-01-02\", \"extra\": 1}",
+   "expected": {
+    "error": "unknown_field",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_input_errors_7",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 1}, {\"date\": \"2026-01-02\", \"value\": 2}], \"start_date\": \"2026-01-02\", \"window\": {\"pre_days\": -3}}",
+   "expected": {
+    "error": "bad_window",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_input_errors_8",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": {\"$nonfinite\":\"NaN\"}}, {\"date\": \"2026-01-02\", \"value\": 2}], \"start_date\": \"2026-01-02\"}",
+   "expected": {
+    "error": "bad_number",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_input_errors_9",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": {\"$nonfinite\":\"Infinity\"}}, {\"date\": \"2026-01-02\", \"value\": 2}], \"start_date\": \"2026-01-02\"}",
+   "expected": {
+    "error": "bad_number",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_missing_month_overlap_low_count_and_opposite_change_1",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 120}, {\"date\": \"2026-02-01\", \"value\": 110}, {\"date\": \"2026-04-01\", \"value\": 90}, {\"date\": \"2026-05-01\", \"value\": 80}, {\"date\": \"2026-06-01\", \"value\": 70}, {\"date\": \"2026-07-01\", \"value\": 80}, {\"date\": \"2026-08-01\", \"value\": 75}, {\"date\": \"2026-09-01\", \"value\": 70}], \"start_date\": \"2026-07-01\", \"window\": {\"pre_months\": 6, \"post_months\": 3}, \"expected_direction\": \"up\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 5,
+     "mean": {
+      "$d": "94"
+     },
+     "sd": {
+      "$d": "20.73644135332772087455898680"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "75"
+     },
+     "sd": {
+      "$d": "5"
+     }
+    },
+    "diff": {
+     "$d": "-19"
+    },
+    "change_rate_pct": {
+     "$d": "-20.21276595744680851063829787"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "-1.956234935705553659708970281"
+    },
+    "df": {
+     "$d": "4.724039283923673577727312944"
+    },
+    "p": {
+     "$d": "0.11115711035331576"
+    },
+    "ci_low": {
+     "$d": "-44.41198379709780130855938907"
+    },
+    "ci_high": {
+     "$d": "6.41198379709780130855938907"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "missing_month",
+      "text": "使用範囲に欠月があります"
+     }
+    ],
+    "missing_months": [
+     "2026-03-01"
+    ],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "-10"
+     },
+     "intercept": {
+      "$d": "60"
+     },
+     "projected_post_mean": {
+      "$d": "50"
+     },
+     "diff": {
+      "$d": "25"
+     },
+     "change_rate_pct": {
+      "$d": "50.0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "etsah_test_missing_month_overlap_low_count_and_opposite_change_2",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 120}, {\"date\": \"2026-02-01\", \"value\": 110}, {\"date\": \"2026-03-01\", \"value\": 100}, {\"date\": \"2026-04-01\", \"value\": 90}, {\"date\": \"2026-05-01\", \"value\": 80}, {\"date\": \"2026-06-01\", \"value\": 70}, {\"date\": \"2026-07-01\", \"value\": 80}, {\"date\": \"2026-08-01\", \"value\": 75}, {\"date\": \"2026-09-01\", \"value\": 70}], \"start_date\": \"2026-07-01\", \"window\": {\"pre_months\": 6, \"post_months\": 3}, \"expected_direction\": \"up\", \"other_initiative_starts\": [\"2026-08-01\", \"2025-01-01\"], \"data_source_change_dates\": [\"2026-05-15\"]}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 6,
+     "mean": {
+      "$d": "95"
+     },
+     "sd": {
+      "$d": "18.70828693386970692791874366"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "75"
+     },
+     "sd": {
+      "$d": "5"
+     }
+    },
+    "diff": {
+     "$d": "-20"
+    },
+    "change_rate_pct": {
+     "$d": "-21.05263157894736842105263158"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "-2.449489742783178098197284075"
+    },
+    "df": {
+     "$d": "6.213592233009708737864077671"
+    },
+    "p": {
+     "$d": "0.048445801443051495"
+    },
+    "ci_low": {
+     "$d": "-39.81365016195250804516972953"
+    },
+    "ci_high": {
+     "$d": "-0.18634983804749195483027047"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "other_initiative",
+      "text": "前後の窓に他の施策の開始日が重なります"
+     },
+     {
+      "code": "data_source_change",
+      "text": "使用範囲にデータ源の変更日があります"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [
+     "2026-08-01"
+    ],
+    "source_change_dates": [
+     "2026-05-15"
+    ],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "-10"
+     },
+     "intercept": {
+      "$d": "60"
+     },
+     "projected_post_mean": {
+      "$d": "50"
+     },
+     "diff": {
+      "$d": "25"
+     },
+     "change_rate_pct": {
+      "$d": "50.0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "etsah_test_missing_month_overlap_low_count_and_opposite_change_3",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"granularity\": \"month\", \"kpi_kind\": \"count\", \"series\": [{\"date\": \"2026-05-01\", \"value\": 2}, {\"date\": \"2026-06-01\", \"value\": 3}, {\"date\": \"2026-07-01\", \"value\": 4}, {\"date\": \"2026-08-01\", \"value\": 1}, {\"date\": \"2026-09-01\", \"value\": 2}, {\"date\": \"2026-10-01\", \"value\": 1}], \"start_date\": \"2026-08-01\", \"window\": {\"pre_months\": 3, \"post_months\": 3}}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 3,
+     "mean": {
+      "$d": "3"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "1.333333333333333333333333333"
+     },
+     "sd": {
+      "$d": "0.5773502691896257645091487806"
+     }
+    },
+    "diff": {
+     "$d": "-1.666666666666666666666666667"
+    },
+    "change_rate_pct": {
+     "$d": "-55.55555555555555555555555557"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "-2.500000000000000000000000001"
+    },
+    "df": {
+     "$d": "3.200000000000000000000000000"
+    },
+    "p": {
+     "$d": "0.082441737161747408"
+    },
+    "ci_low": {
+     "$d": "-3.715219286475985400000000000"
+    },
+    "ci_high": {
+     "$d": "0.381885953142652066666666666"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "low_count",
+      "text": "件数の合計が前後のどちらかで10未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "1"
+     },
+     "intercept": {
+      "$d": "5"
+     },
+     "projected_post_mean": {
+      "$d": "6"
+     },
+     "diff": {
+      "$d": "-4.666666666666666666666666667"
+     },
+     "change_rate_pct": {
+      "$d": "-77.77777777777777777777777778"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "etsah_test_missing_month_overlap_low_count_and_opposite_change_4",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 120}, {\"date\": \"2026-02-01\", \"value\": 110}, {\"date\": \"2026-03-01\", \"value\": 100}, {\"date\": \"2026-04-01\", \"value\": 90}, {\"date\": \"2026-05-01\", \"value\": 80}, {\"date\": \"2026-06-01\", \"value\": 70}, {\"date\": \"2026-07-01\", \"value\": 20}, {\"date\": \"2026-08-01\", \"value\": 10}, {\"date\": \"2026-09-01\", \"value\": 0}], \"start_date\": \"2026-07-01\", \"window\": {\"pre_months\": 6, \"post_months\": 3}, \"expected_direction\": \"up\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 6,
+     "mean": {
+      "$d": "95"
+     },
+     "sd": {
+      "$d": "18.70828693386970692791874366"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "10"
+     },
+     "sd": {
+      "$d": "10"
+     }
+    },
+    "diff": {
+     "$d": "-85"
+    },
+    "change_rate_pct": {
+     "$d": "-89.47368421052631578947368421"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "-8.877960453740589747041854088"
+    },
+    "df": {
+     "$d": "6.797752808988764044943820225"
+    },
+    "p": {
+     "$d": "0.000055490630871130705"
+    },
+    "ci_low": {
+     "$d": "-107.7768173855040845465287888"
+    },
+    "ci_high": {
+     "$d": "-62.22318261449591545347121117"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "no_effect",
+    "reasons": [
+     {
+      "code": "opposite_change",
+      "text": "トレンド調整後の変化は想定と逆方向です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "-10"
+     },
+     "intercept": {
+      "$d": "60"
+     },
+     "projected_post_mean": {
+      "$d": "50"
+     },
+     "diff": {
+      "$d": "-40"
+     },
+     "change_rate_pct": {
+      "$d": "-80.0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "etsah_test_missing_month_overlap_low_count_and_opposite_change_5",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-01-15\", \"value\": 1}, {\"date\": \"2026-02-01\", \"value\": 2}], \"start_date\": \"2026-02-01\"}",
+   "expected": {
+    "error": "not_month_start",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_monthly_decline_is_an_effect_after_the_trend",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 120}, {\"date\": \"2026-02-01\", \"value\": 110}, {\"date\": \"2026-03-01\", \"value\": 100}, {\"date\": \"2026-04-01\", \"value\": 90}, {\"date\": \"2026-05-01\", \"value\": 80}, {\"date\": \"2026-06-01\", \"value\": 70}, {\"date\": \"2026-07-01\", \"value\": 80}, {\"date\": \"2026-08-01\", \"value\": 75}, {\"date\": \"2026-09-01\", \"value\": 70}], \"start_date\": \"2026-07-01\", \"window\": {\"pre_months\": 6, \"post_months\": 3}, \"expected_direction\": \"up\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 6,
+     "mean": {
+      "$d": "95"
+     },
+     "sd": {
+      "$d": "18.70828693386970692791874366"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "75"
+     },
+     "sd": {
+      "$d": "5"
+     }
+    },
+    "diff": {
+     "$d": "-20"
+    },
+    "change_rate_pct": {
+     "$d": "-21.05263157894736842105263158"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "-2.449489742783178098197284075"
+    },
+    "df": {
+     "$d": "6.213592233009708737864077671"
+    },
+    "p": {
+     "$d": "0.048445801443051495"
+    },
+    "ci_low": {
+     "$d": "-39.81365016195250804516972953"
+    },
+    "ci_high": {
+     "$d": "-0.18634983804749195483027047"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "-10"
+     },
+     "intercept": {
+      "$d": "60"
+     },
+     "projected_post_mean": {
+      "$d": "50"
+     },
+     "diff": {
+      "$d": "25"
+     },
+     "change_rate_pct": {
+      "$d": "50.0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "etsah_test_monthly_unordered_negative_pre_is_a_small_sample",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-03-15\", \"value\": 10}, {\"date\": \"2026-01-01\", \"value\": 1}, {\"date\": \"2026-02-01\", \"value\": -2}, {\"date\": \"2026-03-01\", \"value\": 3}, {\"date\": \"2026-04-01\", \"value\": 4}, {\"date\": \"2026-05-01\", \"value\": 8}], \"start_date\": \"2026-03-01\", \"window\": {\"pre_days\": 120, \"post_days\": 90}}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "-0.5"
+     },
+     "sd": {
+      "$d": "2.121320343559642573202533086"
+     }
+    },
+    "post": {
+     "n": 4,
+     "mean": {
+      "$d": "6.25"
+     },
+     "sd": {
+      "$d": "3.304037933599834847190730607"
+     }
+    },
+    "diff": {
+     "$d": "6.75"
+    },
+    "change_rate_pct": {
+     "$d": "1350.0"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "3.025000432241747879892155431"
+    },
+    "df": {
+     "$d": "3.285774547964642494199758404"
+    },
+    "p": {
+     "$d": "0.050274616209098538"
+    },
+    "ci_low": {
+     "$d": "-0.014391736328372940537351887"
+    },
+    "ci_high": {
+     "$d": "13.51439173632837294053735189"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "-0.09677419354838709677419354839"
+     },
+     "intercept": {
+      "$d": "-4.709677419354838709677419355"
+     },
+     "projected_post_mean": {
+      "$d": "-7.274193548387096774193548388"
+     },
+     "diff": {
+      "$d": "13.52419354838709677419354839"
+     },
+     "change_rate_pct": {
+      "$d": "185.9201773835920177383592018"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_nulls_inside_the_window_are_excluded",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 10}, {\"date\": \"2026-01-10\", \"value\": null}, {\"date\": \"2026-01-20\", \"value\": 30}, {\"date\": \"2025-01-01\", \"value\": null}, {\"date\": \"2026-02-01\", \"value\": 40}, {\"date\": \"2026-02-10\", \"value\": null}, {\"date\": \"2026-06-01\", \"value\": 99}], \"start_date\": \"2026-02-01\", \"window\": {\"pre_days\": 40, \"post_days\": 20}}",
+   "expected": {
+    "error": null,
+    "excluded": 2,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "20"
+     },
+     "sd": null
+    },
+    "post": {
+     "n": 1,
+     "mean": {
+      "$d": "40"
+     },
+     "sd": null
+    },
+    "diff": {
+     "$d": "20"
+    },
+    "change_rate_pct": {
+     "$d": "100"
+    },
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": "insufficient_points",
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "1.052631578947368421052631579"
+     },
+     "intercept": {
+      "$d": "42.63157894736842105263157895"
+     },
+     "projected_post_mean": {
+      "$d": "42.63157894736842105263157895"
+     },
+     "diff": {
+      "$d": "-2.63157894736842105263157895"
+     },
+     "change_rate_pct": {
+      "$d": "-6.172839506172839506172839512"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_one_post_point_skips_the_t_test",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-04-01\", \"value\": 2}, {\"date\": \"2026-04-02\", \"value\": 4}, {\"date\": \"2026-04-03\", \"value\": 9}], \"start_date\": \"2026-04-03\", \"window\": {\"pre_days\": 2, \"post_days\": 1}}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "3"
+     },
+     "sd": null
+    },
+    "post": {
+     "n": 1,
+     "mean": {
+      "$d": "9"
+     },
+     "sd": null
+    },
+    "diff": {
+     "$d": "6"
+    },
+    "change_rate_pct": {
+     "$d": "200"
+    },
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": "insufficient_points",
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "2"
+     },
+     "intercept": {
+      "$d": "6"
+     },
+     "projected_post_mean": {
+      "$d": "6"
+     },
+     "diff": {
+      "$d": "3"
+     },
+     "change_rate_pct": {
+      "$d": "50.0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_pre_mean_zero_keeps_the_rate_null",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": -2}, {\"date\": \"2026-01-02\", \"value\": 2}, {\"date\": \"2026-01-03\", \"value\": 4}, {\"date\": \"2026-01-04\", \"value\": 6}], \"start_date\": \"2026-01-03\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "0"
+     },
+     "sd": {
+      "$d": "2.828427124746190097603377448"
+     }
+    },
+    "post": {
+     "n": 2,
+     "mean": {
+      "$d": "5"
+     },
+     "sd": {
+      "$d": "1.414213562373095048801688724"
+     }
+    },
+    "diff": {
+     "$d": "5"
+    },
+    "change_rate_pct": null,
+    "change_rate_reason": "pre_mean_zero",
+    "t": {
+     "$d": "2.236067977499789696409173668"
+    },
+    "df": {
+     "$d": "1.470588235294117647058823529"
+    },
+    "p": {
+     "$d": "0.19872738893452616"
+    },
+    "ci_low": {
+     "$d": "-8.83704566014175388833354719"
+    },
+    "ci_high": {
+     "$d": "18.83704566014175388833354719"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "4"
+     },
+     "intercept": {
+      "$d": "6"
+     },
+     "projected_post_mean": {
+      "$d": "8"
+     },
+     "diff": {
+      "$d": "-3"
+     },
+     "change_rate_pct": {
+      "$d": "-37.500"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "etsah_test_six_and_six_has_no_small_sample_warning",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-07-01\", \"value\": 1}, {\"date\": \"2026-07-02\", \"value\": 2}, {\"date\": \"2026-07-03\", \"value\": 3}, {\"date\": \"2026-07-04\", \"value\": 4}, {\"date\": \"2026-07-05\", \"value\": 5}, {\"date\": \"2026-07-06\", \"value\": 6}, {\"date\": \"2026-07-07\", \"value\": 8}, {\"date\": \"2026-07-08\", \"value\": 9}, {\"date\": \"2026-07-09\", \"value\": 10}, {\"date\": \"2026-07-10\", \"value\": 11}, {\"date\": \"2026-07-11\", \"value\": 12}, {\"date\": \"2026-07-12\", \"value\": 13}], \"start_date\": \"2026-07-07\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 6,
+     "mean": {
+      "$d": "3.5"
+     },
+     "sd": {
+      "$d": "1.870828693386970692791874366"
+     }
+    },
+    "post": {
+     "n": 6,
+     "mean": {
+      "$d": "10.5"
+     },
+     "sd": {
+      "$d": "1.870828693386970692791874366"
+     }
+    },
+    "diff": {
+     "$d": "7.0"
+    },
+    "change_rate_pct": {
+     "$d": "200"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "6.480740698407860230965967432"
+    },
+    "df": {
+     "$d": "10.00000000000000000000000001"
+    },
+    "p": {
+     "$d": "0.000070660232917104648"
+    },
+    "ci_low": {
+     "$d": "4.593334976704184817279839048"
+    },
+    "ci_high": {
+     "$d": "9.406665023295815182720160952"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "1"
+     },
+     "intercept": {
+      "$d": "7"
+     },
+     "projected_post_mean": {
+      "$d": "9.5"
+     },
+     "diff": {
+      "$d": "1.0"
+     },
+     "change_rate_pct": {
+      "$d": "10.52631578947368421052631579"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "etsah_test_zero_variance_on_both_sides",
+   "source": "etsah tests/test_intervention_effect.py",
+   "input_text": "{\"series\": [{\"date\": \"2026-05-01\", \"value\": 3}, {\"date\": \"2026-05-02\", \"value\": 3}, {\"date\": \"2026-05-03\", \"value\": 3}, {\"date\": \"2026-05-04\", \"value\": 3}], \"start_date\": \"2026-05-03\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "3"
+     },
+     "sd": {
+      "$d": "0"
+     }
+    },
+    "post": {
+     "n": 2,
+     "mean": {
+      "$d": "3"
+     },
+     "sd": {
+      "$d": "0"
+     }
+    },
+    "diff": {
+     "$d": "0"
+    },
+    "change_rate_pct": {
+     "$d": "0"
+    },
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": "zero_variance",
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0"
+     },
+     "intercept": {
+      "$d": "3"
+     },
+     "projected_post_mean": {
+      "$d": "3"
+     },
+     "diff": {
+      "$d": "0"
+     },
+     "change_rate_pct": {
+      "$d": "0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "old_golden_01_daily_basic",
+   "source": "etsah-notes/effect-calc/golden",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 10}, {\"date\": \"2026-01-02\", \"value\": 12}, {\"date\": \"2026-01-03\", \"value\": 11}, {\"date\": \"2026-01-04\", \"value\": 13}, {\"date\": \"2026-01-05\", \"value\": 9}, {\"date\": \"2026-01-06\", \"value\": 11}, {\"date\": \"2026-01-07\", \"value\": 12}, {\"date\": \"2026-01-08\", \"value\": 10}, {\"date\": \"2026-01-09\", \"value\": 14}, {\"date\": \"2026-01-10\", \"value\": 11}, {\"date\": \"2026-01-11\", \"value\": 15}, {\"date\": \"2026-01-12\", \"value\": 17}, {\"date\": \"2026-01-13\", \"value\": 16}, {\"date\": \"2026-01-14\", \"value\": 18}, {\"date\": \"2026-01-15\", \"value\": 14}, {\"date\": \"2026-01-16\", \"value\": 16}, {\"date\": \"2026-01-17\", \"value\": 17}, {\"date\": \"2026-01-18\", \"value\": 15}, {\"date\": \"2026-01-19\", \"value\": 19}, {\"date\": \"2026-01-20\", \"value\": 16}], \"start_date\": \"2026-01-11\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 10,
+     "mean": {
+      "$d": "11.3"
+     },
+     "sd": {
+      "$d": "1.494434118097326274146218646"
+     }
+    },
+    "post": {
+     "n": 10,
+     "mean": {
+      "$d": "16.3"
+     },
+     "sd": {
+      "$d": "1.494434118097326274146218646"
+     }
+    },
+    "diff": {
+     "$d": "5.0"
+    },
+    "change_rate_pct": {
+     "$d": "44.24778761061946902654867257"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "7.481320020807246772671171083"
+    },
+    "df": {
+     "$d": "18.00000000000000000000000001"
+    },
+    "p": {
+     "$d": "6.2808854683728151E-7"
+    },
+    "ci_low": {
+     "$d": "3.595888135785476166658684915"
+    },
+    "ci_high": {
+     "$d": "6.404111864214523833341315085"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0.1030303030303030303030303030"
+     },
+     "intercept": {
+      "$d": "11.86666666666666666666666667"
+     },
+     "projected_post_mean": {
+      "$d": "12.33030303030303030303030303"
+     },
+     "diff": {
+      "$d": "3.96969696969696969696969697"
+     },
+     "change_rate_pct": {
+      "$d": "32.19464241828459080855246990"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "1.550171056054880360990309463"
+     }
+    }
+   }
+  },
+  {
+   "name": "old_golden_02_window_and_nulls",
+   "source": "etsah-notes/effect-calc/golden",
+   "input_text": "{\"series\": [{\"date\": \"2026-02-01\", \"value\": 20}, {\"date\": \"2026-02-02\", \"value\": 21}, {\"date\": \"2026-02-03\", \"value\": null}, {\"date\": \"2026-02-04\", \"value\": 19}, {\"date\": \"2026-02-05\", \"value\": 22}, {\"date\": \"2026-02-06\", \"value\": 20}, {\"date\": \"2026-02-07\", \"value\": 21}, {\"date\": \"2026-02-08\", \"value\": 23}, {\"date\": \"2026-02-09\", \"value\": 20}, {\"date\": \"2026-02-10\", \"value\": 22}, {\"date\": \"2026-02-11\", \"value\": 26}, {\"date\": \"2026-02-12\", \"value\": 25}, {\"date\": \"2026-02-13\", \"value\": null}, {\"date\": \"2026-02-14\", \"value\": 27}, {\"date\": \"2026-02-15\", \"value\": 28}, {\"date\": \"2026-02-16\", \"value\": 26}, {\"date\": \"2026-02-17\", \"value\": 27}, {\"date\": \"2026-02-18\", \"value\": 25}, {\"date\": \"2026-02-19\", \"value\": 29}, {\"date\": \"2026-02-20\", \"value\": 26}], \"start_date\": \"2026-02-11\", \"window\": {\"pre_days\": 7, \"post_days\": 7}}",
+   "expected": {
+    "error": null,
+    "excluded": 1,
+    "pre": {
+     "n": 7,
+     "mean": {
+      "$d": "21"
+     },
+     "sd": {
+      "$d": "1.414213562373095048801688724"
+     }
+    },
+    "post": {
+     "n": 6,
+     "mean": {
+      "$d": "26.5"
+     },
+     "sd": {
+      "$d": "1.048808848170151546991453514"
+     }
+    },
+    "diff": {
+     "$d": "5.5"
+    },
+    "change_rate_pct": {
+     "$d": "26.19047619047619047619047619"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "8.030715147905697598579790826"
+    },
+    "df": {
+     "$d": "10.82296837525796196106865971"
+    },
+    "p": {
+     "$d": "0.0000069746996144396067"
+    },
+    "ci_low": {
+     "$d": "3.989596463730615254966109902"
+    },
+    "ci_high": {
+     "$d": "7.010403536269384745033890098"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "seasonal_window"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0.2857142857142857142857142857"
+     },
+     "intercept": {
+      "$d": "22.14285714285714285714285714"
+     },
+     "projected_post_mean": {
+      "$d": "23.04761904761904761904761903"
+     },
+     "diff": {
+      "$d": "3.45238095238095238095238097"
+     },
+     "change_rate_pct": {
+      "$d": "14.97933884297520661157024802"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "1.393864104874339196118070099"
+     }
+    }
+   }
+  },
+  {
+   "name": "old_golden_03_pre_mean_zero",
+   "source": "etsah-notes/effect-calc/golden",
+   "input_text": "{\"series\": [{\"date\": \"2026-03-01\", \"value\": -2}, {\"date\": \"2026-03-02\", \"value\": 1}, {\"date\": \"2026-03-03\", \"value\": 0}, {\"date\": \"2026-03-04\", \"value\": 3}, {\"date\": \"2026-03-05\", \"value\": -2}, {\"date\": \"2026-03-06\", \"value\": 4}, {\"date\": \"2026-03-07\", \"value\": 5}, {\"date\": \"2026-03-08\", \"value\": 3}, {\"date\": \"2026-03-09\", \"value\": 6}, {\"date\": \"2026-03-10\", \"value\": 4}], \"start_date\": \"2026-03-06\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 5,
+     "mean": {
+      "$d": "0"
+     },
+     "sd": {
+      "$d": "2.121320343559642573202533086"
+     }
+    },
+    "post": {
+     "n": 5,
+     "mean": {
+      "$d": "4.4"
+     },
+     "sd": {
+      "$d": "1.140175425099137979136049026"
+     }
+    },
+    "diff": {
+     "$d": "4.4"
+    },
+    "change_rate_pct": null,
+    "change_rate_reason": "pre_mean_zero",
+    "t": {
+     "$d": "4.085297439895140989224676926"
+    },
+    "df": {
+     "$d": "6.133090246125797629899726527"
+    },
+    "p": {
+     "$d": "0.0061695857272604697"
+    },
+    "ci_low": {
+     "$d": "1.778396218849470059850454577"
+    },
+    "ci_high": {
+     "$d": "7.021603781150529940149545423"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "no_effect",
+    "reasons": [
+     {
+      "code": "within_noise",
+      "text": "トレンド調整後の差は残差の2倍以内です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0.2"
+     },
+     "intercept": {
+      "$d": "0.6"
+     },
+     "projected_post_mean": {
+      "$d": "1.0"
+     },
+     "diff": {
+      "$d": "3.4"
+     },
+     "change_rate_pct": {
+      "$d": "340.0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "2.422120283277993332338026248"
+     }
+    }
+   }
+  },
+  {
+   "name": "old_golden_04_insufficient_post",
+   "source": "etsah-notes/effect-calc/golden",
+   "input_text": "{\"series\": [{\"date\": \"2026-04-01\", \"value\": 30}, {\"date\": \"2026-04-02\", \"value\": 31}, {\"date\": \"2026-04-03\", \"value\": 29}, {\"date\": \"2026-04-04\", \"value\": 32}, {\"date\": \"2026-04-05\", \"value\": 30}, {\"date\": \"2026-04-06\", \"value\": 35}, {\"date\": \"2026-04-07\", \"value\": null}, {\"date\": \"2026-04-08\", \"value\": null}], \"start_date\": \"2026-04-06\"}",
+   "expected": {
+    "error": null,
+    "excluded": 2,
+    "pre": {
+     "n": 5,
+     "mean": {
+      "$d": "30.4"
+     },
+     "sd": null
+    },
+    "post": {
+     "n": 1,
+     "mean": {
+      "$d": "35"
+     },
+     "sd": null
+    },
+    "diff": {
+     "$d": "4.6"
+    },
+    "change_rate_pct": {
+     "$d": "15.13157894736842105263157895"
+    },
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": "insufficient_points",
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0.1"
+     },
+     "intercept": {
+      "$d": "30.7"
+     },
+     "projected_post_mean": {
+      "$d": "30.7"
+     },
+     "diff": {
+      "$d": "4.3"
+     },
+     "change_rate_pct": {
+      "$d": "14.00651465798045602605863192"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "1.303840481040529742916594311"
+     }
+    }
+   }
+  },
+  {
+   "name": "old_golden_05_zero_variance",
+   "source": "etsah-notes/effect-calc/golden",
+   "input_text": "{\"series\": [{\"date\": \"2026-05-01\", \"value\": 5}, {\"date\": \"2026-05-02\", \"value\": 5}, {\"date\": \"2026-05-03\", \"value\": 5}, {\"date\": \"2026-05-04\", \"value\": 5}, {\"date\": \"2026-05-05\", \"value\": 8}, {\"date\": \"2026-05-06\", \"value\": 8}, {\"date\": \"2026-05-07\", \"value\": 8}], \"start_date\": \"2026-05-05\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 4,
+     "mean": {
+      "$d": "5"
+     },
+     "sd": {
+      "$d": "0"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "8"
+     },
+     "sd": {
+      "$d": "0"
+     }
+    },
+    "diff": {
+     "$d": "3"
+    },
+    "change_rate_pct": {
+     "$d": "60.0"
+    },
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": "zero_variance",
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0"
+     },
+     "intercept": {
+      "$d": "5"
+     },
+     "projected_post_mean": {
+      "$d": "5"
+     },
+     "diff": {
+      "$d": "3"
+     },
+     "change_rate_pct": {
+      "$d": "60.0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "old_golden_06_monthly_negative_pre",
+   "source": "etsah-notes/effect-calc/golden",
+   "input_text": "{\"series\": [{\"date\": \"2026-04-01\", \"value\": -3.5}, {\"date\": \"2025-11-01\", \"value\": -5.0}, {\"date\": \"2026-01-01\", \"value\": -4.2}, {\"date\": \"2025-12-01\", \"value\": -6.1}, {\"date\": \"2026-02-01\", \"value\": -3.8}, {\"date\": \"2026-03-01\", \"value\": -5.5}, {\"date\": \"2026-06-01\", \"value\": -1.0}, {\"date\": \"2026-05-01\", \"value\": -2.4}, {\"date\": \"2026-07-01\", \"value\": 0.5}], \"start_date\": \"2026-04-01\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 5,
+     "mean": {
+      "$d": "-4.92"
+     },
+     "sd": {
+      "$d": "0.9364827814754524358809032823"
+     }
+    },
+    "post": {
+     "n": 4,
+     "mean": {
+      "$d": "-1.6"
+     },
+     "sd": {
+      "$d": "1.733974240485327009941948261"
+     }
+    },
+    "diff": {
+     "$d": "3.32"
+    },
+    "change_rate_pct": {
+     "$d": "67.47967479674796747967479675"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "3.448121819439005297206464761"
+    },
+    "df": {
+     "$d": "4.384390747492565609120532953"
+    },
+    "p": {
+     "$d": "0.022547418841029662"
+    },
+    "ci_low": {
+     "$d": "0.736662381983502363836285704"
+    },
+    "ci_high": {
+     "$d": "5.903337618016497636163714296"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0.004599263416345142055419151175"
+     },
+     "intercept": {
+      "$d": "-4.504226587162399158190108734"
+     },
+     "projected_post_mean": {
+      "$d": "-4.294960101718695194668537355"
+     },
+     "diff": {
+      "$d": "2.694960101718695194668537355"
+     },
+     "change_rate_pct": {
+      "$d": "62.74703461483297425618457433"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "1.051192165599001826857255741"
+     }
+    }
+   }
+  },
+  {
+   "name": "old_golden_07_error_duplicate_date",
+   "source": "etsah-notes/effect-calc/golden",
+   "input_text": "{\"series\": [{\"date\": \"2026-06-01\", \"value\": 1}, {\"date\": \"2026-06-02\", \"value\": 2}, {\"date\": \"2026-06-01\", \"value\": 3}], \"start_date\": \"2026-06-02\"}",
+   "expected": {
+    "error": "duplicate_date",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "old_golden_08_error_unknown_field",
+   "source": "etsah-notes/effect-calc/golden",
+   "input_text": "{\"series\": [{\"date\": \"2026-06-01\", \"value\": 1}], \"start_date\": \"2026-06-02\", \"pre_days\": 7}",
+   "expected": {
+    "error": "unknown_field",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_unknown_and_bad_date",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [], \"start_date\": \"2026-02-31\", \"zzz\": 1}",
+   "expected": {
+    "error": "unknown_field",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_badnum_before_dup",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": \"x\"}, {\"date\": \"2026-01-01\", \"value\": 2}], \"start_date\": \"2026-01-02\"}",
+   "expected": {
+    "error": "bad_number",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_series_not_list",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": {}, \"start_date\": \"2026-01-02\"}",
+   "expected": {
+    "error": "bad_series",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_missing_series",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"start_date\": \"2026-01-02\"}",
+   "expected": {
+    "error": "missing_field",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_window_null",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [], \"start_date\": \"2026-01-02\", \"window\": null}",
+   "expected": {
+    "error": "bad_window",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_month_keys_on_day",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [], \"start_date\": \"2026-01-02\", \"window\": {\"pre_months\": 2}}",
+   "expected": {
+    "error": "bad_window",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_bad_granularity",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [], \"start_date\": \"2026-01-02\", \"granularity\": \"week\"}",
+   "expected": {
+    "error": "bad_granularity",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_bad_kpi",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [], \"start_date\": \"2026-01-02\", \"kpi_kind\": \"money\"}",
+   "expected": {
+    "error": "bad_kpi",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_bad_direction",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [], \"start_date\": \"2026-01-02\", \"expected_direction\": \"sideways\"}",
+   "expected": {
+    "error": "bad_direction",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_bad_other_list",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [], \"start_date\": \"2026-01-02\", \"other_initiative_starts\": [\"x\"]}",
+   "expected": {
+    "error": "bad_date",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_other_list_not_list",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [], \"start_date\": \"2026-01-02\", \"data_source_change_dates\": \"2026-01-02\"}",
+   "expected": {
+    "error": "bad_series",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_empty",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [], \"start_date\": \"2026-01-02\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": "insufficient_points",
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_month_post_zero",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 1}, {\"date\": \"2026-02-01\", \"value\": 2}, {\"date\": \"2026-03-01\", \"value\": 3}], \"start_date\": \"2026-02-01\", \"window\": {\"post_months\": 0}}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 1,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": "insufficient_points",
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_day_post_zero",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 1}, {\"date\": \"2026-01-02\", \"value\": 2}, {\"date\": \"2026-01-03\", \"value\": 3}], \"start_date\": \"2026-01-02\", \"window\": {\"post_days\": 0}}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 1,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": "insufficient_points",
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_pre_two_points",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 1}, {\"date\": \"2026-01-02\", \"value\": 2}, {\"date\": \"2026-01-03\", \"value\": 3}, {\"date\": \"2026-01-04\", \"value\": 5}, {\"date\": \"2026-01-05\", \"value\": 4}], \"start_date\": \"2026-01-03\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "1.5"
+     },
+     "sd": {
+      "$d": "0.7071067811865475244008443621"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "4"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "diff": {
+     "$d": "2.5"
+    },
+    "change_rate_pct": {
+     "$d": "166.6666666666666666666666667"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "3.273268353539885718991462281"
+    },
+    "df": {
+     "$d": "2.882352941176470588235294116"
+    },
+    "p": {
+     "$d": "0.049416256862577418"
+    },
+    "ci_low": {
+     "$d": "0.012266201794286006193410699"
+    },
+    "ci_high": {
+     "$d": "4.987733798205713993806589301"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "1"
+     },
+     "intercept": {
+      "$d": "3"
+     },
+     "projected_post_mean": {
+      "$d": "4"
+     },
+     "diff": {
+      "$d": "0"
+     },
+     "change_rate_pct": {
+      "$d": "0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_down_expected_drop",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"expected_direction\": \"down\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 10}, {\"date\": \"2026-02-01\", \"value\": 12}, {\"date\": \"2026-03-01\", \"value\": 9}, {\"date\": \"2026-04-01\", \"value\": 11}, {\"date\": \"2026-05-01\", \"value\": 10}, {\"date\": \"2026-06-01\", \"value\": 9}, {\"date\": \"2026-07-01\", \"value\": 1}, {\"date\": \"2026-08-01\", \"value\": 2}, {\"date\": \"2026-09-01\", \"value\": 0}], \"start_date\": \"2026-07-01\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 6,
+     "mean": {
+      "$d": "10.16666666666666666666666667"
+     },
+     "sd": {
+      "$d": "1.169045194450012127787831166"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "1"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "diff": {
+     "$d": "-9.16666666666666666666666667"
+    },
+    "change_rate_pct": {
+     "$d": "-90.16393442622950819672131148"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "-12.23733938597458170844453193"
+    },
+    "df": {
+     "$d": "4.775301938020784570733077427"
+    },
+    "p": {
+     "$d": "0.000086952968614391972"
+    },
+    "ci_low": {
+     "$d": "-11.11979524278563322137860347"
+    },
+    "ci_high": {
+     "$d": "-7.213538090547700111954729868"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "-0.2571428571428571428571428571"
+     },
+     "intercept": {
+      "$d": "9.266666666666666666666666667"
+     },
+     "projected_post_mean": {
+      "$d": "9.00952380952380952380952381"
+     },
+     "diff": {
+      "$d": "-8.00952380952380952380952381"
+     },
+     "change_rate_pct": {
+      "$d": "-88.90063424947145877378435518"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "1.191237851584484805074173695"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_down_expected_rise",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"expected_direction\": \"down\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 10}, {\"date\": \"2026-02-01\", \"value\": 12}, {\"date\": \"2026-03-01\", \"value\": 9}, {\"date\": \"2026-04-01\", \"value\": 11}, {\"date\": \"2026-05-01\", \"value\": 10}, {\"date\": \"2026-06-01\", \"value\": 9}, {\"date\": \"2026-07-01\", \"value\": 30}, {\"date\": \"2026-08-01\", \"value\": 31}, {\"date\": \"2026-09-01\", \"value\": 29}], \"start_date\": \"2026-07-01\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 6,
+     "mean": {
+      "$d": "10.16666666666666666666666667"
+     },
+     "sd": {
+      "$d": "1.169045194450012127787831166"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "30"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "diff": {
+     "$d": "19.83333333333333333333333333"
+    },
+    "change_rate_pct": {
+     "$d": "195.0819672131147540983606556"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "26.47715248965409496917998725"
+    },
+    "df": {
+     "$d": "4.775301938020784570733077427"
+    },
+    "p": {
+     "$d": "0.0000022931762154243857"
+    },
+    "ci_low": {
+     "$d": "17.88020475721436677862139653"
+    },
+    "ci_high": {
+     "$d": "21.78646190945229988804527013"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "no_effect",
+    "reasons": [
+     {
+      "code": "opposite_change",
+      "text": "トレンド調整後の変化は想定と逆方向です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "-0.2571428571428571428571428571"
+     },
+     "intercept": {
+      "$d": "9.266666666666666666666666667"
+     },
+     "projected_post_mean": {
+      "$d": "9.00952380952380952380952381"
+     },
+     "diff": {
+      "$d": "20.99047619047619047619047619"
+     },
+     "change_rate_pct": {
+      "$d": "232.9809725158562367864693446"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "1.191237851584484805074173695"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_no_direction_rise",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 10}, {\"date\": \"2026-02-01\", \"value\": 12}, {\"date\": \"2026-03-01\", \"value\": 9}, {\"date\": \"2026-04-01\", \"value\": 11}, {\"date\": \"2026-05-01\", \"value\": 10}, {\"date\": \"2026-06-01\", \"value\": 9}, {\"date\": \"2026-07-01\", \"value\": 30}, {\"date\": \"2026-08-01\", \"value\": 31}, {\"date\": \"2026-09-01\", \"value\": 29}], \"start_date\": \"2026-07-01\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 6,
+     "mean": {
+      "$d": "10.16666666666666666666666667"
+     },
+     "sd": {
+      "$d": "1.169045194450012127787831166"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "30"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "diff": {
+     "$d": "19.83333333333333333333333333"
+    },
+    "change_rate_pct": {
+     "$d": "195.0819672131147540983606556"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "26.47715248965409496917998725"
+    },
+    "df": {
+     "$d": "4.775301938020784570733077427"
+    },
+    "p": {
+     "$d": "0.0000022931762154243857"
+    },
+    "ci_low": {
+     "$d": "17.88020475721436677862139653"
+    },
+    "ci_high": {
+     "$d": "21.78646190945229988804527013"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "-0.2571428571428571428571428571"
+     },
+     "intercept": {
+      "$d": "9.266666666666666666666666667"
+     },
+     "projected_post_mean": {
+      "$d": "9.00952380952380952380952381"
+     },
+     "diff": {
+      "$d": "20.99047619047619047619047619"
+     },
+     "change_rate_pct": {
+      "$d": "232.9809725158562367864693446"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "1.191237851584484805074173695"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_one_side_zero_var",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 5}, {\"date\": \"2026-01-02\", \"value\": 5}, {\"date\": \"2026-01-03\", \"value\": 5}, {\"date\": \"2026-01-04\", \"value\": 7}, {\"date\": \"2026-01-05\", \"value\": 9}, {\"date\": \"2026-01-06\", \"value\": 8}], \"start_date\": \"2026-01-04\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 3,
+     "mean": {
+      "$d": "5"
+     },
+     "sd": {
+      "$d": "0"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "8"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "diff": {
+     "$d": "3"
+    },
+    "change_rate_pct": {
+     "$d": "60.0"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "5.196152422706631880582339025"
+    },
+    "df": {
+     "$d": "2"
+    },
+    "p": {
+     "$d": "0.035098718645984642"
+    },
+    "ci_low": {
+     "$d": "0.515862288249502393615458601"
+    },
+    "ci_high": {
+     "$d": "5.484137711750497606384541399"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0"
+     },
+     "intercept": {
+      "$d": "5"
+     },
+     "projected_post_mean": {
+      "$d": "5"
+     },
+     "diff": {
+      "$d": "3"
+     },
+     "change_rate_pct": {
+      "$d": "60.0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_null_month_row_is_present",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 10}, {\"date\": \"2026-02-01\", \"value\": null}, {\"date\": \"2026-03-01\", \"value\": 12}, {\"date\": \"2026-04-01\", \"value\": 13}, {\"date\": \"2026-05-01\", \"value\": 14}, {\"date\": \"2026-06-01\", \"value\": 15}], \"start_date\": \"2026-04-01\"}",
+   "expected": {
+    "error": null,
+    "excluded": 1,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "11"
+     },
+     "sd": {
+      "$d": "1.414213562373095048801688724"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "14"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "diff": {
+     "$d": "3"
+    },
+    "change_rate_pct": {
+     "$d": "27.27272727272727272727272727"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "2.598076211353315940291169512"
+    },
+    "df": {
+     "$d": "1.684210526315789473684210525"
+    },
+    "p": {
+     "$d": "0.14436620481676529"
+    },
+    "ci_low": {
+     "$d": "-2.976997448259637263754702638"
+    },
+    "ci_high": {
+     "$d": "8.976997448259637263754702638"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "1"
+     },
+     "intercept": {
+      "$d": "13"
+     },
+     "projected_post_mean": {
+      "$d": "14"
+     },
+     "diff": {
+      "$d": "0"
+     },
+     "change_rate_pct": {
+      "$d": "0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_daily_gap",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 10}, {\"date\": \"2026-01-05\", \"value\": 11}, {\"date\": \"2026-01-06\", \"value\": 12}, {\"date\": \"2026-01-07\", \"value\": 13}], \"start_date\": \"2026-01-06\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "10.5"
+     },
+     "sd": {
+      "$d": "0.7071067811865475244008443621"
+     }
+    },
+    "post": {
+     "n": 2,
+     "mean": {
+      "$d": "12.5"
+     },
+     "sd": {
+      "$d": "0.7071067811865475244008443621"
+     }
+    },
+    "diff": {
+     "$d": "2.0"
+    },
+    "change_rate_pct": {
+     "$d": "19.04761904761904761904761905"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "2.828427124746190097603377448"
+    },
+    "df": {
+     "$d": "2"
+    },
+    "p": {
+     "$d": "0.10557280900008399"
+    },
+    "ci_low": {
+     "$d": "-1.042434922296859499491697820"
+    },
+    "ci_high": {
+     "$d": "5.042434922296859499491697820"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0.25"
+     },
+     "intercept": {
+      "$d": "11.25"
+     },
+     "projected_post_mean": {
+      "$d": "11.375"
+     },
+     "diff": {
+      "$d": "1.125"
+     },
+     "change_rate_pct": {
+      "$d": "9.890109890109890109890109890"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_bounded_pre_missing_months",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-05-01\", \"value\": 10}, {\"date\": \"2026-06-01\", \"value\": 11}, {\"date\": \"2026-07-01\", \"value\": 12}, {\"date\": \"2026-08-01\", \"value\": 13}], \"start_date\": \"2026-07-01\", \"window\": {\"pre_months\": 6, \"post_months\": 2}}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "10.5"
+     },
+     "sd": {
+      "$d": "0.7071067811865475244008443621"
+     }
+    },
+    "post": {
+     "n": 2,
+     "mean": {
+      "$d": "12.5"
+     },
+     "sd": {
+      "$d": "0.7071067811865475244008443621"
+     }
+    },
+    "diff": {
+     "$d": "2.0"
+    },
+    "change_rate_pct": {
+     "$d": "19.04761904761904761904761905"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "2.828427124746190097603377448"
+    },
+    "df": {
+     "$d": "2"
+    },
+    "p": {
+     "$d": "0.10557280900008399"
+    },
+    "ci_low": {
+     "$d": "-1.042434922296859499491697820"
+    },
+    "ci_high": {
+     "$d": "5.042434922296859499491697820"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     },
+     {
+      "code": "missing_month",
+      "text": "使用範囲に欠月があります"
+     }
+    ],
+    "missing_months": [
+     "2026-01-01",
+     "2026-02-01",
+     "2026-03-01",
+     "2026-04-01"
+    ],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "1"
+     },
+     "intercept": {
+      "$d": "12"
+     },
+     "projected_post_mean": {
+      "$d": "12.5"
+     },
+     "diff": {
+      "$d": "0.0"
+     },
+     "change_rate_pct": {
+      "$d": "0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_overlap_on_start",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 10}, {\"date\": \"2026-01-02\", \"value\": 11}, {\"date\": \"2026-01-03\", \"value\": 12}, {\"date\": \"2026-01-04\", \"value\": 13}, {\"date\": \"2026-01-05\", \"value\": 14}, {\"date\": \"2026-01-06\", \"value\": 15}], \"start_date\": \"2026-01-04\", \"other_initiative_starts\": [\"2026-01-04\"]}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 3,
+     "mean": {
+      "$d": "11"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "14"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "diff": {
+     "$d": "3"
+    },
+    "change_rate_pct": {
+     "$d": "27.27272727272727272727272727"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "3.674234614174767147295926112"
+    },
+    "df": {
+     "$d": "4"
+    },
+    "p": {
+     "$d": "0.02131164112875673"
+    },
+    "ci_low": {
+     "$d": "0.733042064472283062388035376"
+    },
+    "ci_high": {
+     "$d": "5.266957935527716937611964624"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "other_initiative",
+      "text": "前後の窓に他の施策の開始日が重なります"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [
+     "2026-01-04"
+    ],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "1"
+     },
+     "intercept": {
+      "$d": "13"
+     },
+     "projected_post_mean": {
+      "$d": "14"
+     },
+     "diff": {
+      "$d": "0"
+     },
+     "change_rate_pct": {
+      "$d": "0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_flat_all",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 5}, {\"date\": \"2026-01-02\", \"value\": 5}, {\"date\": \"2026-01-03\", \"value\": 5}, {\"date\": \"2026-01-04\", \"value\": 5}, {\"date\": \"2026-01-05\", \"value\": 5}, {\"date\": \"2026-01-06\", \"value\": 5}], \"start_date\": \"2026-01-04\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 3,
+     "mean": {
+      "$d": "5"
+     },
+     "sd": {
+      "$d": "0"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "5"
+     },
+     "sd": {
+      "$d": "0"
+     }
+    },
+    "diff": {
+     "$d": "0"
+    },
+    "change_rate_pct": {
+     "$d": "0"
+    },
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": "zero_variance",
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "no_effect",
+    "reasons": [
+     {
+      "code": "within_noise",
+      "text": "トレンド調整後の差は残差の2倍以内です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0"
+     },
+     "intercept": {
+      "$d": "5"
+     },
+     "projected_post_mean": {
+      "$d": "5"
+     },
+     "diff": {
+      "$d": "0"
+     },
+     "change_rate_pct": {
+      "$d": "0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_fractional_values",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 0.1}, {\"date\": \"2026-01-02\", \"value\": 0.2}, {\"date\": \"2026-01-03\", \"value\": 0.3}, {\"date\": \"2026-01-04\", \"value\": 0.4}, {\"date\": \"2026-01-05\", \"value\": 0.5}, {\"date\": \"2026-01-06\", \"value\": 0.7}], \"start_date\": \"2026-01-04\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 3,
+     "mean": {
+      "$d": "0.2"
+     },
+     "sd": {
+      "$d": "0.1"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "0.5333333333333333333333333333"
+     },
+     "sd": {
+      "$d": "0.1527525231651946668862682398"
+     }
+    },
+    "diff": {
+     "$d": "0.3333333333333333333333333333"
+    },
+    "change_rate_pct": {
+     "$d": "166.6666666666666666666666666"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "3.162277660168379331998893544"
+    },
+    "df": {
+     "$d": "3.448275862068965517241379307"
+    },
+    "p": {
+     "$d": "0.041914517471454013"
+    },
+    "ci_low": {
+     "$d": "0.0212449381438333076377027296"
+    },
+    "ci_high": {
+     "$d": "0.6454217285228333590289639370"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0.1"
+     },
+     "intercept": {
+      "$d": "0.4"
+     },
+     "projected_post_mean": {
+      "$d": "0.5"
+     },
+     "diff": {
+      "$d": "0.0333333333333333333333333333"
+     },
+     "change_rate_pct": {
+      "$d": "6.666666666666666666666666660"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0.0"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_month_start_not_first",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 1}], \"start_date\": \"2026-02-02\"}",
+   "expected": {
+    "error": "not_month_start",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_window_float",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 1}], \"start_date\": \"2026-01-01\", \"window\": {\"pre_days\": 1.5}}",
+   "expected": {
+    "error": "bad_window",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_window_bool",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 1}], \"start_date\": \"2026-01-01\", \"window\": {\"pre_days\": true}}",
+   "expected": {
+    "error": "bad_window",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_granularity_null",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 1}], \"start_date\": \"2026-01-01\", \"granularity\": null}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 1,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": "insufficient_points",
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_item_not_object",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [1], \"start_date\": \"2026-01-01\"}",
+   "expected": {
+    "error": "bad_series",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_item_missing_value",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\"}], \"start_date\": \"2026-01-01\"}",
+   "expected": {
+    "error": "missing_field",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_date_with_time",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01T00:00\", \"value\": 1}], \"start_date\": \"2026-01-01\"}",
+   "expected": {
+    "error": "bad_date",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_date_short",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-1-1\", \"value\": 1}], \"start_date\": \"2026-01-01\"}",
+   "expected": {
+    "error": "bad_date",
+    "excluded": 0,
+    "pre": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "post": {
+     "n": 0,
+     "mean": null,
+     "sd": null
+    },
+    "diff": null,
+    "change_rate_pct": null,
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": null,
+    "warnings": [],
+    "verdict": null,
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_seasonal_daily_feb",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-30\", \"value\": 1}, {\"date\": \"2026-01-31\", \"value\": 2}, {\"date\": \"2026-02-01\", \"value\": 3}, {\"date\": \"2026-02-02\", \"value\": 4}], \"start_date\": \"2026-02-01\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "1.5"
+     },
+     "sd": {
+      "$d": "0.7071067811865475244008443621"
+     }
+    },
+    "post": {
+     "n": 2,
+     "mean": {
+      "$d": "3.5"
+     },
+     "sd": {
+      "$d": "0.7071067811865475244008443621"
+     }
+    },
+    "diff": {
+     "$d": "2.0"
+    },
+    "change_rate_pct": {
+     "$d": "133.3333333333333333333333333"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "2.828427124746190097603377448"
+    },
+    "df": {
+     "$d": "2"
+    },
+    "p": {
+     "$d": "0.10557280900008399"
+    },
+    "ci_low": {
+     "$d": "-1.042434922296859499491697820"
+    },
+    "ci_high": {
+     "$d": "5.042434922296859499491697820"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "1"
+     },
+     "intercept": {
+      "$d": "3"
+     },
+     "projected_post_mean": {
+      "$d": "3.5"
+     },
+     "diff": {
+      "$d": "0.0"
+     },
+     "change_rate_pct": {
+      "$d": "0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_no_seasonal_may",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-05-01\", \"value\": 1}, {\"date\": \"2026-06-01\", \"value\": 2}, {\"date\": \"2026-07-01\", \"value\": 3}, {\"date\": \"2026-08-01\", \"value\": 4}], \"start_date\": \"2026-07-01\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "1.5"
+     },
+     "sd": {
+      "$d": "0.7071067811865475244008443621"
+     }
+    },
+    "post": {
+     "n": 2,
+     "mean": {
+      "$d": "3.5"
+     },
+     "sd": {
+      "$d": "0.7071067811865475244008443621"
+     }
+    },
+    "diff": {
+     "$d": "2.0"
+    },
+    "change_rate_pct": {
+     "$d": "133.3333333333333333333333333"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "2.828427124746190097603377448"
+    },
+    "df": {
+     "$d": "2"
+    },
+    "p": {
+     "$d": "0.10557280900008399"
+    },
+    "ci_low": {
+     "$d": "-1.042434922296859499491697820"
+    },
+    "ci_high": {
+     "$d": "5.042434922296859499491697820"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "1"
+     },
+     "intercept": {
+      "$d": "3"
+     },
+     "projected_post_mean": {
+      "$d": "3.5"
+     },
+     "diff": {
+      "$d": "0.0"
+     },
+     "change_rate_pct": {
+      "$d": "0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_unbounded_gap_missing_month",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 1}, {\"date\": \"2026-03-01\", \"value\": 2}, {\"date\": \"2026-04-01\", \"value\": 3}, {\"date\": \"2026-05-01\", \"value\": 4}, {\"date\": \"2026-06-01\", \"value\": 5}], \"start_date\": \"2026-04-01\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "1.5"
+     },
+     "sd": {
+      "$d": "0.7071067811865475244008443621"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "4"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "diff": {
+     "$d": "2.5"
+    },
+    "change_rate_pct": {
+     "$d": "166.6666666666666666666666667"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "3.273268353539885718991462281"
+    },
+    "df": {
+     "$d": "2.882352941176470588235294116"
+    },
+    "p": {
+     "$d": "0.049416256862577418"
+    },
+    "ci_low": {
+     "$d": "0.012266201794286006193410699"
+    },
+    "ci_high": {
+     "$d": "4.987733798205713993806589301"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     },
+     {
+      "code": "missing_month",
+      "text": "使用範囲に欠月があります"
+     }
+    ],
+    "missing_months": [
+     "2026-02-01"
+    ],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0.5"
+     },
+     "intercept": {
+      "$d": "2.5"
+     },
+     "projected_post_mean": {
+      "$d": "3.0"
+     },
+     "diff": {
+      "$d": "1.0"
+     },
+     "change_rate_pct": {
+      "$d": "33.33333333333333333333333333"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_window_null_bound",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": 1}, {\"date\": \"2026-01-02\", \"value\": 2}], \"start_date\": \"2026-01-02\", \"window\": {\"pre_days\": null}}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 1,
+     "mean": {
+      "$d": "1"
+     },
+     "sd": null
+    },
+    "post": {
+     "n": 1,
+     "mean": {
+      "$d": "2"
+     },
+     "sd": null
+    },
+    "diff": {
+     "$d": "1"
+    },
+    "change_rate_pct": {
+     "$d": "100"
+    },
+    "change_rate_reason": null,
+    "t": null,
+    "df": null,
+    "p": null,
+    "ci_low": null,
+    "ci_high": null,
+    "label": null,
+    "not_computed": "insufficient_points",
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": null,
+     "intercept": null,
+     "projected_post_mean": null,
+     "diff": null,
+     "change_rate_pct": null,
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_leap_day",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2024-02-28\", \"value\": 1}, {\"date\": \"2024-02-29\", \"value\": 2}, {\"date\": \"2024-03-01\", \"value\": 3}, {\"date\": \"2024-03-02\", \"value\": 5}], \"start_date\": \"2024-03-01\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 2,
+     "mean": {
+      "$d": "1.5"
+     },
+     "sd": {
+      "$d": "0.7071067811865475244008443621"
+     }
+    },
+    "post": {
+     "n": 2,
+     "mean": {
+      "$d": "4"
+     },
+     "sd": {
+      "$d": "1.414213562373095048801688724"
+     }
+    },
+    "diff": {
+     "$d": "2.5"
+    },
+    "change_rate_pct": {
+     "$d": "166.6666666666666666666666667"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "2.236067977499789696409173669"
+    },
+    "df": {
+     "$d": "1.470588235294117647058823529"
+    },
+    "p": {
+     "$d": "0.19872738893452616"
+    },
+    "ci_low": {
+     "$d": "-4.418522830070876944166773594"
+    },
+    "ci_high": {
+     "$d": "9.418522830070876944166773594"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "insufficient_data",
+    "reasons": [
+     {
+      "code": "few_points",
+      "text": "前後のどちらかが3点未満です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "1"
+     },
+     "intercept": {
+      "$d": "3"
+     },
+     "projected_post_mean": {
+      "$d": "3.5"
+     },
+     "diff": {
+      "$d": "0.5"
+     },
+     "change_rate_pct": {
+      "$d": "14.28571428571428571428571429"
+     },
+     "change_rate_reason": null,
+     "residual_sd": null
+    }
+   }
+  },
+  {
+   "name": "extra_year_boundary_monthly",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2025-10-01\", \"value\": 10}, {\"date\": \"2025-11-01\", \"value\": 9}, {\"date\": \"2025-12-01\", \"value\": 8}, {\"date\": \"2026-01-01\", \"value\": 9}, {\"date\": \"2026-02-01\", \"value\": 7}, {\"date\": \"2026-03-01\", \"value\": 6}], \"start_date\": \"2026-01-01\", \"window\": {\"pre_months\": 3, \"post_months\": 3}}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 3,
+     "mean": {
+      "$d": "9"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "7.333333333333333333333333333"
+     },
+     "sd": {
+      "$d": "1.527525231651946668862682398"
+     }
+    },
+    "diff": {
+     "$d": "-1.666666666666666666666666667"
+    },
+    "change_rate_pct": {
+     "$d": "-18.51851851851851851851851852"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "-1.581138830084189665999446772"
+    },
+    "df": {
+     "$d": "3.448275862068965517241379307"
+    },
+    "p": {
+     "$d": "0.20017303952050905"
+    },
+    "ci_low": {
+     "$d": "-4.787550618561666923622972704"
+    },
+    "ci_high": {
+     "$d": "1.454217285228333590289639370"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "-1"
+     },
+     "intercept": {
+      "$d": "7"
+     },
+     "projected_post_mean": {
+      "$d": "6"
+     },
+     "diff": {
+      "$d": "1.333333333333333333333333333"
+     },
+     "change_rate_pct": {
+      "$d": "22.22222222222222222222222222"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_within_noise",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"expected_direction\": \"up\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 10}, {\"date\": \"2026-02-01\", \"value\": 14}, {\"date\": \"2026-03-01\", \"value\": 9}, {\"date\": \"2026-04-01\", \"value\": 13}, {\"date\": \"2026-05-01\", \"value\": 10}, {\"date\": \"2026-06-01\", \"value\": 12}, {\"date\": \"2026-07-01\", \"value\": 12}, {\"date\": \"2026-08-01\", \"value\": 11}, {\"date\": \"2026-09-01\", \"value\": 13}], \"start_date\": \"2026-07-01\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 6,
+     "mean": {
+      "$d": "11.33333333333333333333333333"
+     },
+     "sd": {
+      "$d": "1.966384160500350111245891147"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "12"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "diff": {
+     "$d": "0.66666666666666666666666667"
+    },
+    "change_rate_pct": {
+     "$d": "5.882352941176470588235294149"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "0.6741998624632420862464906799"
+    },
+    "df": {
+     "$d": "6.897043106519415746348414678"
+    },
+    "p": {
+     "$d": "0.52213132908389581"
+    },
+    "ci_low": {
+     "$d": "-1.678630675259916867882094366"
+    },
+    "ci_high": {
+     "$d": "3.011964008593250201215427706"
+    },
+    "label": "p>=0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "no_effect",
+    "reasons": [
+     {
+      "code": "within_noise",
+      "text": "トレンド調整後の差は残差の2倍以内です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0.05714285714285714285714285714"
+     },
+     "intercept": {
+      "$d": "11.53333333333333333333333333"
+     },
+     "projected_post_mean": {
+      "$d": "11.59047619047619047619047619"
+     },
+     "diff": {
+      "$d": "0.40952380952380952380952381"
+     },
+     "change_rate_pct": {
+      "$d": "3.533278553820870994248151196"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "2.195232930476312585970586262"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_count_ok",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"kpi_kind\": \"count\", \"series\": [{\"date\": \"2026-01-01\", \"value\": 3}, {\"date\": \"2026-01-02\", \"value\": 4}, {\"date\": \"2026-01-03\", \"value\": 5}, {\"date\": \"2026-01-04\", \"value\": 4}, {\"date\": \"2026-01-05\", \"value\": 9}, {\"date\": \"2026-01-06\", \"value\": 8}, {\"date\": \"2026-01-07\", \"value\": 10}, {\"date\": \"2026-01-08\", \"value\": 9}], \"start_date\": \"2026-01-05\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 4,
+     "mean": {
+      "$d": "4"
+     },
+     "sd": {
+      "$d": "0.8164965809277260327324280249"
+     }
+    },
+    "post": {
+     "n": 4,
+     "mean": {
+      "$d": "9"
+     },
+     "sd": {
+      "$d": "0.8164965809277260327324280249"
+     }
+    },
+    "diff": {
+     "$d": "5"
+    },
+    "change_rate_pct": {
+     "$d": "125.00"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "8.660254037844386467637231706"
+    },
+    "df": {
+     "$d": "6.000000000000000000000000001"
+    },
+    "p": {
+     "$d": "0.00013070665033946811"
+    },
+    "ci_low": {
+     "$d": "3.587274784058056558697143332"
+    },
+    "ci_high": {
+     "$d": "6.412725215941943441302856668"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0.4"
+     },
+     "intercept": {
+      "$d": "5.0"
+     },
+     "projected_post_mean": {
+      "$d": "5.6"
+     },
+     "diff": {
+      "$d": "3.4"
+     },
+     "change_rate_pct": {
+      "$d": "60.71428571428571428571428571"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0.7745966692414833770358530800"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_negative_both",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\": [{\"date\": \"2026-01-01\", \"value\": -3}, {\"date\": \"2026-01-02\", \"value\": -4}, {\"date\": \"2026-01-03\", \"value\": -5}, {\"date\": \"2026-01-04\", \"value\": -4}, {\"date\": \"2026-01-05\", \"value\": -9}, {\"date\": \"2026-01-06\", \"value\": -8}, {\"date\": \"2026-01-07\", \"value\": -10}, {\"date\": \"2026-01-08\", \"value\": -9}], \"start_date\": \"2026-01-05\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 4,
+     "mean": {
+      "$d": "-4"
+     },
+     "sd": {
+      "$d": "0.8164965809277260327324280249"
+     }
+    },
+    "post": {
+     "n": 4,
+     "mean": {
+      "$d": "-9"
+     },
+     "sd": {
+      "$d": "0.8164965809277260327324280249"
+     }
+    },
+    "diff": {
+     "$d": "-5"
+    },
+    "change_rate_pct": {
+     "$d": "-125.00"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "-8.660254037844386467637231706"
+    },
+    "df": {
+     "$d": "6.000000000000000000000000001"
+    },
+    "p": {
+     "$d": "0.00013070665033946811"
+    },
+    "ci_low": {
+     "$d": "-6.412725215941943441302856668"
+    },
+    "ci_high": {
+     "$d": "-3.587274784058056558697143332"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "-0.4"
+     },
+     "intercept": {
+      "$d": "-5.0"
+     },
+     "projected_post_mean": {
+      "$d": "-5.6"
+     },
+     "diff": {
+      "$d": "-3.4"
+     },
+     "change_rate_pct": {
+      "$d": "-60.71428571428571428571428571"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0.7745966692414833770358530800"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_projected_zero",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"granularity\": \"month\", \"series\": [{\"date\": \"2026-01-01\", \"value\": -2}, {\"date\": \"2026-02-01\", \"value\": -1}, {\"date\": \"2026-03-01\", \"value\": 0}, {\"date\": \"2026-04-01\", \"value\": 1}, {\"date\": \"2026-05-01\", \"value\": 2}, {\"date\": \"2026-06-01\", \"value\": 3}, {\"date\": \"2026-07-01\", \"value\": 5}, {\"date\": \"2026-08-01\", \"value\": 6}, {\"date\": \"2026-09-01\", \"value\": 7}], \"start_date\": \"2026-04-01\", \"window\": {\"pre_months\": 3, \"post_months\": 3}}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 3,
+     "mean": {
+      "$d": "-1"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "2"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "diff": {
+     "$d": "3"
+    },
+    "change_rate_pct": {
+     "$d": "300"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "3.674234614174767147295926112"
+    },
+    "df": {
+     "$d": "4"
+    },
+    "p": {
+     "$d": "0.02131164112875673"
+    },
+    "ci_low": {
+     "$d": "0.733042064472283062388035376"
+    },
+    "ci_high": {
+     "$d": "5.266957935527716937611964624"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample",
+     "seasonal_window"
+    ],
+    "verdict": "no_effect",
+    "reasons": [
+     {
+      "code": "within_noise",
+      "text": "トレンド調整後の差は残差の2倍以内です"
+     }
+    ],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "1"
+     },
+     "intercept": {
+      "$d": "1"
+     },
+     "projected_post_mean": {
+      "$d": "2"
+     },
+     "diff": {
+      "$d": "0"
+     },
+     "change_rate_pct": {
+      "$d": "0"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "0"
+     }
+    }
+   }
+  },
+  {
+   "name": "extra_large_decimal_exact",
+   "source": "synthetic edge cases (this port)",
+   "input_text": "{\"series\":[{\"date\":\"2026-01-01\",\"value\":1000000000000000000000000000001},{\"date\":\"2026-01-02\",\"value\":1000000000000000000000000000001},{\"date\":\"2026-01-03\",\"value\":1000000000000000000000000000001},{\"date\":\"2026-01-04\",\"value\":2},{\"date\":\"2026-01-05\",\"value\":3},{\"date\":\"2026-01-06\",\"value\":4}], \"start_date\":\"2026-01-04\"}",
+   "expected": {
+    "error": null,
+    "excluded": 0,
+    "pre": {
+     "n": 3,
+     "mean": {
+      "$d": "1.000000000000000000000000000E+30"
+     },
+     "sd": {
+      "$d": "0"
+     }
+    },
+    "post": {
+     "n": 3,
+     "mean": {
+      "$d": "3"
+     },
+     "sd": {
+      "$d": "1"
+     }
+    },
+    "diff": {
+     "$d": "-1.000000000000000000000000000E+30"
+    },
+    "change_rate_pct": {
+     "$d": "-100"
+    },
+    "change_rate_reason": null,
+    "t": {
+     "$d": "-1.732050807568877293527446342E+30"
+    },
+    "df": {
+     "$d": "2"
+    },
+    "p": {
+     "$d": "3.333333333333357E-61"
+    },
+    "ci_low": {
+     "$d": "-1.000000000000000000000000000E+30"
+    },
+    "ci_high": {
+     "$d": "-1.000000000000000000000000000E+30"
+    },
+    "label": "p<0.05",
+    "not_computed": null,
+    "warnings": [
+     "small_sample"
+    ],
+    "verdict": "effect",
+    "reasons": [],
+    "missing_months": [],
+    "overlap_dates": [],
+    "source_change_dates": [],
+    "trend_adjusted": {
+     "slope": {
+      "$d": "0E+4"
+     },
+     "intercept": {
+      "$d": "1.000000000000000000000000000E+30"
+     },
+     "projected_post_mean": {
+      "$d": "1.000000000000000000000000000E+30"
+     },
+     "diff": {
+      "$d": "-1.000000000000000000000000000E+30"
+     },
+     "change_rate_pct": {
+      "$d": "-100"
+     },
+     "change_rate_reason": null,
+     "residual_sd": {
+      "$d": "1.732050807568877293527446342"
+     }
+    }
+   }
+  }
+ ]
+}

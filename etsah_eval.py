@@ -168,6 +168,10 @@ class Interpreter:
         window_error = _raw_window_error(raw, granularity)
         if window_error:
             return etsah_stats._error(window_error)
+        # Binding turns a series that is not a list into [], which would hide
+        # bad_series. Hand the original value to prepare_windows so it reports it.
+        if not isinstance(raw.get("series"), list):
+            series = raw.get("series")
         built: dict[str, Any] = {"series": series, "start_date": _date_text(start)}
         if isinstance(granularity, str) and granularity:
             built["granularity"] = granularity
