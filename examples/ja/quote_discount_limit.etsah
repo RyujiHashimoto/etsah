@@ -1,0 +1,22 @@
+# 見積の値引き上限。架空の中小企業「みどり商会」の社内ルールを書いた例。
+# 値引き額が、定価に上限率を掛けた額を超える見積は通さない。
+# 上限率 10% は、この例が置いた架空の社内ルールであり、法令や相場ではない。
+# 自社の上限率は、各社の規程に合わせて max_discount_percent を書き換える。
+# 上限を超える値引きを例外として認めるかどうかは、ここでは決めていない。
+# 会社名、見積番号、金額はすべて架空である。
+#   python3 etsah.py check examples/ja/quote_discount_limit.etsah
+
+type Id
+
+op accept_quote(list_price: Decimal, discount: Decimal, max_discount_percent: Decimal) -> Bool
+  doc "値引き額は定価の上限率まで。上限率は各社の規程で決める"
+  pre list_price > 0
+  pre discount >= 0
+  pre max_discount_percent >= 0
+  pre discount * 100 <= list_price * max_discount_percent
+  impl native
+
+flow quote_q_101() -> Bool
+  doc "みどり商会（架空）の見積 Q-101。定価 100000.00 円、値引き 8000.00 円、上限 10%"
+  let ok = accept_quote(100000.00, 8000.00, 10)
+  return ok

@@ -1,0 +1,49 @@
+# 個人情報を社外に出さない。架空の中小企業「みどり商会」の顧客対応の例。
+# 顧客の氏名・メールアドレスは pii、契約メモは confidential のラベルを付ける。
+# pii は社内の顧客台帳（write(crm)）と社内チャット（emit(internal_chat)）だけが受け入れる。
+# 外部の通信（net(*)）は pii も confidential も受け入れない。
+# confidential は社内チャットを含む通知（emit(*)）にも流さない。
+# ここで止めるのは、宣言した境界を越える流れである。人の手作業や画面の写しは見ない。
+# 会社名、顧客、宛先はすべて架空である。
+#   python3 etsah.py check examples/ja/personal_info_internal_only.etsah
+
+label pii
+label confidential
+
+type Id
+type Customer {
+  id: Id
+  name: String @pii
+  email: String @pii
+  contract_note: String @confidential
+}
+
+policy
+  sink write(crm) accepts pii, confidential
+  sink emit(internal_chat) accepts pii
+  sink emit(*) rejects confidential
+  sink net(*) rejects pii, confidential
+
+op customers.get(id: Id) -> Customer
+  doc "顧客を一件読む"
+  eff read(customers)
+  impl native
+
+op crm.save_contact(email: String @pii) -> Bool
+  doc "社内の顧客台帳に連絡先を残す"
+  eff write(crm)
+  sends email -> write(crm)
+  impl native
+
+op chat.notify_sales(name: String @pii) -> Bool
+  doc "社内チャットで営業担当に知らせる"
+  eff emit(internal_chat)
+  sends name -> emit(internal_chat)
+  impl native
+
+flow record_inquiry(id: Id) -> Bool
+  doc "みどり商会（架空）の問い合わせを、社内の台帳と社内チャットだけで扱う"
+  eff read(customers), write(crm), emit(internal_chat)
+  let c = customers.get(id)
+  let saved = crm.save_contact(c.email)
+  return chat.notify_sales(c.name)

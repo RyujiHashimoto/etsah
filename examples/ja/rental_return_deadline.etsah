@@ -1,0 +1,17 @@
+# レンタルの返却期限。架空のレンタル会社「みどりレンタル」の返却確認の例。
+# 返却日が返却期限より後なら止まる。期限当日の返却は通る。
+# 延長の可否や延滞の扱いは、ここでは決めていない。各社の規程に合わせて決める。
+# 機体番号 JP-0007、日付はすべて架空である。
+#   python3 etsah.py check examples/ja/rental_return_deadline.etsah
+
+type Id
+
+op accept_return(due_date: Date, return_date: Date) -> Bool
+  doc "返却日は返却期限以前。延長や延滞の扱いは見ない"
+  pre return_date <= due_date
+  impl native
+
+flow return_jp_0007() -> Bool
+  doc "みどりレンタル（架空）の機体 JP-0007。期限 2026-12-20、返却 2026-12-18"
+  let ok = accept_return(2026-12-20, 2026-12-18)
+  return ok
