@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -43,10 +44,13 @@ def run_action(
         "GITHUB_OUTPUT",
         "GITHUB_STEP_SUMMARY",
         "GITHUB_REPOSITORY",
+        "ETSAH_FILES",
         "ETSAH_GLOB",
+        "ETSAH_FAIL_ON",
         "ETSAH_SCOPE",
         "ETSAH_ALLOW_NET",
         "ETSAH_DENY_NET",
+        "ETSAH_CHECK_COMMAND",
         "ETSAH_RESULT_PATH",
     ):
         env.pop(key, None)
@@ -321,12 +325,70 @@ class CheckerActionTests(unittest.TestCase):
         self.assertIn("actions/checkout", proc.stdout)
 
 
+class FailOnAndFilesTests(unittest.TestCase):
+    def test_files_replaces_the_glob(self) -> None:
+        proc, _, result = run_action(
+            ROOT,
+            glob="examples/ai_tasks_broken.etsah",
+            extra={"ETSAH_FILES": "examples/ai_tasks.etsah\nexamples/refund_fixed.etsah"},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertEqual(data["files"], ["examples/ai_tasks.etsah", "examples/refund_fixed.etsah"])
+        self.assertEqual(data["errors"], 0)
+        self.assertGreaterEqual(data["warnings"], 1)
+
+    def test_missing_listed_file_fails(self) -> None:
+        proc, _, _ = run_action(ROOT, extra={"ETSAH_FILES": "examples/no-such.etsah"})
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("no such file", proc.stdout)
+
+    def test_fail_on_warning_fails_a_warning_only_file(self) -> None:
+        proc, _, result = run_action(
+            ROOT,
+            glob="examples/refund_fixed.etsah",
+            extra={"ETSAH_FAIL_ON": "warning"},
+        )
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertEqual(data["errors"], 0)
+        self.assertGreaterEqual(data["warnings"], 1)
+        self.assertEqual(data["fail_on"], "warning")
+
+    def test_fail_on_never_reports_an_error_and_exits_zero(self) -> None:
+        proc, _, result = run_action(
+            ROOT,
+            glob="examples/ai_tasks_broken.etsah",
+            extra={"ETSAH_FAIL_ON": "never"},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("::error ", proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(data["errors"], 1)
+
+    def test_installed_command_checks_one_file(self) -> None:
+        command = shlex.join([sys.executable, str(ROOT / "etsah.py")])
+        proc, _, result = run_action(
+            ROOT,
+            glob="examples/ai_tasks.etsah",
+            extra={"ETSAH_CHECK_COMMAND": command},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertEqual(data["errors"], 0)
+        self.assertEqual(data["files"], ["examples/ai_tasks.etsah"])
+
+
 class ActionMetadataTests(unittest.TestCase):
     def test_action_yml_is_a_composite_with_the_same_default(self) -> None:
         text = (ROOT / "action.yml").read_text(encoding="utf-8")
         self.assertIn(f'default: "{etsah_action.DEFAULT_GLOB}"', text)
         self.assertIn("using: composite", text)
         self.assertIn("actions/setup-python@v5", text)
+        self.assertIn('default: "3.12"', text)
+        self.assertIn("default: error", text)
+        self.assertIn("pip install", text)
+        self.assertIn("ETSAH_CHECK_COMMAND: etsah", text)
         self.assertIn("Ryuji Hashimoto (J-PROUT Inc.)", text)
         uses = re.findall(r"uses:\s*(\S+)", text)
         self.assertEqual(uses, ["actions/setup-python@v5"])
@@ -337,6 +399,14 @@ class ActionMetadataTests(unittest.TestCase):
         self.assertIn("examples/ai_tasks.etsah", text)
         self.assertIn("examples/ai_tasks_broken.etsah", text)
         self.assertIn("continue-on-error: true", text)
+        self.assertIn("\n  action:", text)
+        self.assertIn("examples/refund_fixed.etsah", text)
+        self.assertIn("examples/agents/support_reply.etsah", text)
+        example = (ROOT / "docs" / "github-action.yml").read_text(encoding="utf-8")
+        self.assertIn("RyujiHashimoto/etsah@main", example)
+        self.assertNotIn(".github/workflows", str(ROOT / "docs" / "github-action.yml"))
+        workflow_dir = ROOT / ".github" / "workflows"
+        self.assertFalse((workflow_dir / "github-action.yml").exists())
 
     def test_readmes_pin_main_and_say_tags_are_unpublished(self) -> None:
         english = (ROOT / "README.md").read_text(encoding="utf-8")

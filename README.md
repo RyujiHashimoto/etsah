@@ -235,7 +235,7 @@ Five-minute tour: [docs/en/agents-quickstart.md](docs/en/agents-quickstart.md). 
 
 ## Check a pull request
 
-The composite action at the root of this repository checks `.etsah` files a pull request changes. Each diagnostic is a GitHub annotation (`::error file=...,line=...::`). An error fails the job. A warning does not. It uses the Python standard library and the checker in this repository. Tags are not published. Pin `@main`.
+The composite action at the root of this repository checks `.etsah` files. Each diagnostic is a GitHub annotation (`::error file=...,line=...::`). It sets up Python, installs Etsah from the action checkout with `pip`, and runs `etsah check`. Nothing is published to PyPI. Tags are not published. Pin `@main`. A copy-paste workflow is [docs/github-action.yml](docs/github-action.yml). That file is an example. It is not a workflow of this repository.
 
 ```yaml
 on:
@@ -247,9 +247,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: RyujiHashimoto/etsah@main
+        with:
+          python-version: "3.12"
+          fail-on: error
 ```
 
-`glob` replaces the file set. `scope` is `pull-request` (the default) or `all`. On an event other than a pull request, the default scope checks every match. `allow-net` and `deny-net` are comma-separated host names and are passed through to the checker. This repository's CI calls the action with `uses: ./` on a passing file and on a broken file.
+`fail-on: error` is the default and matches `etsah check`. An error, or a file that cannot be read or parsed, fails the job. A warning does not. `fail-on: warning` also fails on a warning. `fail-on: never` prints the annotations and exits 0.
+
+`files` is a newline-separated list of paths. When it is set, those files are checked and `glob` is not used. `glob` is the file set when `files` is empty. The default glob is `**/*.{etsah,prout}`. `scope` is `pull-request` (the default) or `all`, and it applies to the glob. An explicit `files` list is checked as given. On an event other than a pull request, the default scope checks every glob match. `allow-net` and `deny-net` are comma-separated host names and are passed through to the checker. `python-version` defaults to `3.12`.
+
+This repository's `verify` job calls the action with `uses: ./` on a passing file and on a broken file. The `action` job installs the package from this checkout and checks `examples/ai_tasks.etsah`, `examples/refund_fixed.etsah`, and `examples/agents/support_reply.etsah`, then checks that `examples/ai_tasks_broken.etsah` fails.
 
 ## Renamed from prout
 
@@ -449,7 +456,8 @@ Prototype. No release tag. Not published to PyPI. `build` emits a report, a demo
 ## Repository
 
 ```
-action.yml               composite action for pull-request checks
+action.yml               composite action: pip install this checkout, then etsah check
+docs/github-action.yml   example workflow for another repository (not run here)
 scripts/etsah_action.py  GitHub annotations for that action
 etsah.py                 contract parser, checker, CLI
 etsah_api.py             check_source and check_file

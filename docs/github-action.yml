@@ -1,0 +1,24 @@
+# Example only. This file is not a workflow of the Etsah repository.
+# Copy it to .github/workflows/etsah.yml in the repository that holds the
+# contracts. The action installs Etsah from this checkout. It is not on PyPI.
+# Tags are not published. Pin @main.
+
+name: etsah
+
+on:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: RyujiHashimoto/etsah@main
+        with:
+          # List the contracts to check. Leave files empty to use glob instead.
+          files: |
+            contracts/support_reply.etsah
+          python-version: "3.12"
+          # error matches etsah check: warnings do not fail the job.
+          # warning also fails on a warning. never reports and exits 0.
+          fail-on: error

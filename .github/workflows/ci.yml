@@ -348,3 +348,54 @@ jobs:
           fi
           grep -q "overtime" /tmp/staffing-limits.txt
           grep -q "抵触日" /tmp/staffing-limits.txt
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Action checks passing examples
+        id: etsah-examples
+        uses: ./
+        with:
+          files: |
+            examples/ai_tasks.etsah
+            examples/refund_fixed.etsah
+            examples/agents/support_reply.etsah
+          scope: all
+          fail-on: error
+
+      - name: Passing examples reported no errors
+        run: |
+          set -eu
+          test "${{ steps.etsah-examples.outputs.errors }}" = "0"
+          test "${{ steps.etsah-examples.outputs.checked }}" = "examples/ai_tasks.etsah,examples/refund_fixed.etsah,examples/agents/support_reply.etsah"
+
+      - name: Action rejects a broken example
+        id: etsah-broken
+        continue-on-error: true
+        uses: ./
+        with:
+          files: examples/ai_tasks_broken.etsah
+          scope: all
+          fail-on: error
+
+      - name: Broken example failed
+        run: |
+          set -eu
+          if [ "${{ steps.etsah-broken.outcome }}" != "failure" ]; then
+            echo "broken example unexpectedly passed"
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, os
+          path = os.path.join(os.environ["RUNNER_TEMP"], "etsah-check.json")
+          data = json.load(open(path, encoding="utf-8"))
+          if data.get("files") != ["examples/ai_tasks_broken.etsah"]:
+              raise SystemExit(f"checked the wrong files: {data.get('files')}")
+          if data["errors"] < 1:
+              raise SystemExit("expected the broken example to fail")
+          codes = {item["code"] for item in data["diagnostics"] if item["severity"] == "error"}
+          if "E-POLICY" not in codes:
+              raise SystemExit(f"expected E-POLICY, got {sorted(codes)}")
+          PY
