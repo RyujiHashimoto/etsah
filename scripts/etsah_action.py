@@ -88,7 +88,9 @@ def split_files(value: str) -> list[str]:
         if not piece or piece.startswith("#"):
             continue
         validate_pattern(piece)
-        files.append(piece.lstrip("./"))
+        while piece.startswith("./"):
+            piece = piece[2:]
+        files.append(piece)
     return files
 
 

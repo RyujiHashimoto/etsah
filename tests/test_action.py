@@ -326,6 +326,12 @@ class CheckerActionTests(unittest.TestCase):
 
 
 class FailOnAndFilesTests(unittest.TestCase):
+    def test_leading_dot_slash_does_not_strip_a_hidden_name(self) -> None:
+        self.assertEqual(
+            etsah_action.split_files("./.hidden/contract.etsah\n.hidden/other.etsah"),
+            [".hidden/contract.etsah", ".hidden/other.etsah"],
+        )
+
     def test_files_replaces_the_glob(self) -> None:
         proc, _, result = run_action(
             ROOT,
