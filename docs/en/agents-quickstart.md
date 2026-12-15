@@ -2,7 +2,7 @@
 
 Etsah is contracts for AI agents: declare effects and approvals, catch unsafe automations before they run.
 
-This is a five-minute path from a tool list to a check that fails before an agent emails a customer, charges a card, cancels a subscription, or calls a host that is not on the allowlist. Python 3.12 is enough. There are no packages to install.
+This is a five-minute path from a tool list to a check that fails before an agent emails a customer, charges a card, cancels a subscription, or calls a host that is not on the allowlist. Use Python 3.12 or 3.13. The checker uses the standard library, with no dependencies from PyPI.
 
 The same check runs in the browser at [docs/playground/index.html](../playground/index.html). That page goes live once GitHub Pages is enabled. It does not enable Pages by itself. How this differs from Cedar, OPA, Guardrails, and effect systems is in [comparison.md](comparison.md).
 
