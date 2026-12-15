@@ -139,7 +139,7 @@ The checker does not run cron, does not store the remaining integer-yen budget, 
 6. `retry` is from 0 through 5. After that, the task escalates to the human role in `escalate`. That handoff is not part of the agent's `allow`. If escalation points at an op or an agent whose effect needs a gate, that is `E-POLICY`.
 7. `key` is a parameter or a field of a parameter. Idempotency identity is agent, task, and key. Changing the program hash is not a reason to repeat an external effect. The store itself does not exist yet.
 8. `audit ast_hash` is required on an agent. The audit identity is the full 64-hex SHA-256 of the normalized AST (`ast_digest`). The displayed `ast_hash` remains the first 12 hex digits.
-9. An approver is a human role. An agent's name cannot be an `approver`. The check does not yet prove that `on_approved` is the only call that performs the external effect.
+9. An approver is a human role. An agent's name cannot be an `approver`. `on_approved` names an operation the program declares. A builtin name is not that operation unless the program declares an operation of the same name. The check does not yet prove that `on_approved` is the only call that performs the external effect.
 
 Whether a `net` target is on the allow list (default `stripe`) is still the op policy check. `policy external` decides whether that target also needs a gate.
 
@@ -153,10 +153,36 @@ When a program has a task, `check` prints the trigger, effects, gate, retry, key
 
 - Variables, field access (`order.total`), and calls (`refund(order, amount)`).
 - Literals: integers, decimals, dates, strings, and booleans.
-- Binary operators: `+`, `-`, `*`, `/`, `==`, `<=`, `<`, `>`, `>=`, `&&`, `||`.
+- Binary operators: `+`, `-`, `*`, `/`, `==`, `<=`, `<`, `>`, `>=`, `&&`, `||`. `&&` and `||` evaluate the right operand only when the left operand does not decide the result.
 - Unary `!`. In the AST this is a unary node, separate from binary operators.
 
-Built-in types are `Int`, `Decimal`, `Date`, `String`, and `Bool`. `Money` stays an opaque type, handled by the user's declarations and by the rules for mixing it with `Int`.
+Built-in types are `Int`, `Decimal`, `Date`, `String`, `Bool`, and `List`. A type argument is written `List<Decimal>`. `Money` stays an opaque type, handled by the user's declarations and by the rules for mixing it with `Int`.
+
+Pure built-ins. None of them has an effect:
+
+- `length(xs: List<Decimal>) -> Int`
+- `sum(xs: List<Decimal>) -> Decimal`
+- `mean(xs: List<Decimal>) -> Decimal`
+- `variance(xs: List<Decimal>) -> Decimal`. Sample variance, divisor `n - 1`. The first value is subtracted before the mean, so identical large decimals have variance 0. It is not evaluated when `n < 2`.
+- `sqrt(x: Decimal) -> Decimal`
+- `abs(x: Decimal) -> Decimal`
+- `student_t_p(t: Decimal, df: Decimal) -> Decimal`. Two-sided Student t probability, `P(|T| > |t|) = I_x(df/2, 1/2)` with `x = df / (df + t^2)`. `x` is formed in log space, so a huge finite t does not become a probability of 0. The regularized incomplete beta is a float64 Lentz continued fraction. The result is the decimal form of that float. A probability too small for float64 is the small-x approximation of the same beta, as a decimal.
+- `student_t_crit(df: Decimal) -> Decimal`. The positive t whose two-sided probability is 0.05. The search widens the bracket until the upper end has probability at most 0.05, then bisects. If that bracket cannot be formed, the function fails instead of returning a value. This is the factor for a 95% confidence interval.
+- `warn_list(flag: Bool, code: String) -> List<String>`. `[code]` when `flag` is true, otherwise empty.
+- `concat(xs: List<String>, ys: List<String>) -> List<String>`.
+- `reason_codes(few, missing, overlap, source_change, low_count, opposite, within, trend) -> List<String>`. The codes for the flags that are true, in that order. A true `trend` flag adds `trend_unavailable` at the end.
+- `least_squares(xs, ys, post_xs: List<Decimal>) -> TrendFit`. Ordinary least squares of the pre points, and the mean of the line projected onto each post x. Residual standard deviation uses divisor `n - 2` and is unused when `n < 3`. When every pre x is the same value, the line is not identified. `available` is then false, the numbers are 0, and the function does not fail.
+- `prepare_windows(series: List<Point>, start_date: Date, pre_count: Int, post_count: Int, granularity: String, kpi_kind: String, expected_direction: String) -> WindowCut`. The series, start, counts, granularity, `kpi_kind`, and expected direction are the arguments the flow passed. Other-initiative dates and data-source dates are not arguments, so those input fields are used. Sorts by date, rejects a duplicate date, and drops nulls inside the window (`excluded` counts those nulls). There is no resampling. `granularity` is `day` (the default) or `month`. Daily windows use `pre_count` and `post_count` as days: `pre` is `[start - N, start - 1]` and `post` is `[start, start + N - 1]`. Monthly windows use the same two counts as months, and every series date must be the first of a month or the input error is `not_month_start`. Monthly `pre` is the N month-starts before the start month, and `post` is the start month plus the next `N - 1` month-starts. `-1` leaves that side uncut. JSON `pre_days`, `post_days`, `pre_months`, and `post_months` must be integers. `1.0` and `1e1` are not integers, so they are rejected as `bad_window`. The same builtin reports missing months in the used range, other-initiative dates and data-source changes inside that range, and whether the range includes February through April.
+
+A pure builtin carries the labels of its arguments onto the result. For `List<Point>` that includes labels on the fields of `Point`. A field read from the result keeps the result's labels. The builtin call itself is not `E-IFLOW-ARG` for those carried labels. A later call that passes the derived value to an argument or a sink that does not accept the label is still rejected. An operation the program declares under the same name wins over the builtin.
+
+A program that calls `prepare_windows` declares `Point` and `WindowCut` with the fields below. A program that calls `least_squares` declares `TrendFit` with the fields below. A missing field, a field of the wrong type, or a field the builtin does not return is `E-TYPE`.
+
+- `Point`: `date: Date`, `value: Decimal`
+- `WindowCut`: `error: String`, `excluded: Int`, `pre`, `post`, `pre_x`, `post_x` (each `List<Decimal>`), `missing`, `overlap`, `source_change`, `seasonal` (each `Bool`), `missing_months`, `overlap_dates`, `source_change_dates` (each `List<String>`)
+- `TrendFit`: `slope`, `intercept`, `projected_mean`, `residual_sd` (each `Decimal`), `has_sd: Bool`, `available: Bool`
+
+The before/after means, difference, change rate, Welch t, degrees of freedom, p-value, confidence interval, trend-adjusted difference `B - P`, its change rate `(B - P) / |P| * 100`, and the verdict are written in a flow that calls these functions. That flow is `examples/intervention_effect.etsah`. Sums, means, sample variances, least squares, differences, and change rates use 28-digit decimal arithmetic. The t probability and critical value stay float64, as above. The raw before/after figures and the Welch results stay in the output. `verdict` is `effect`, `no_effect`, or `insufficient_data`. The output does not say the initiative caused the change. `insufficient_data` applies when either side has fewer than 3 points, a monthly series has a missing month, another initiative starts inside the window, a data-source change falls inside the window, `kpi_kind` is `count` and either side's total is below 10, or every pre x is the same value so the trend cannot be fit. In that last case `trend_adjusted` is null and the reason is `trend_unavailable`. The raw result remains. Otherwise the verdict uses the trend-adjusted difference. A change in the expected direction (`up` or `down`; either sign when the direction is omitted) with `|B - P| > 2s` is `effect`. When `s` is 0, any nonzero difference is treated the same way. A change of that size in the opposite direction is `no_effect` with `opposite_change`. Anything smaller is `no_effect` with `within_noise`. The flow warns `small_sample` when either side has fewer than 6 points, and `seasonal_window` when a window includes February, March, or April. A t-test on a short series is unreliable, and a before/after gap is not evidence of a cause. Sample standard deviation, t, degrees of freedom, p, and the confidence interval are not computed when either side has fewer than 2 points.
 
 Literal forms:
 
@@ -305,7 +331,7 @@ flow masked_tracking(id: Id) -> Bool
   return track_event(masked)
 ```
 
-The reason is 1 to 200 characters and contains no newline. An allowed `declassify` stays in the audit log as `W-DECLASS`. A place, role, or label outside policy is `E-DECLASS`. Declassifying a whole record, or using `declassify` inside `pre` or `post`, is rejected.
+The reason is 1 to 200 characters and contains no newline. An allowed `declassify` stays in the audit log as `W-DECLASS`. A place, role, or label outside policy is `E-DECLASS`. The place after `in` is a declared operation or flow. A builtin name is not a place unless the program declares that name (`E-POLICY`). Declassifying a whole record, or using `declassify` inside `pre` or `post`, is rejected.
 
 ### Branches and implicit flow
 
@@ -341,4 +367,4 @@ A program with no label declaration, no annotation, and no information-flow poli
 
 ### Limits
 
-Branches exist only as early `return`s. There is no assignment, loop, or exception, so a flow that updates a variable and joins after the branch cannot be written. Labeled collections, label polymorphism, runtime enforcement, and authenticating the caller of `declassify` are not implemented. The body of `impl native` is trusted. The check stops a flow that crosses a declared boundary. It does not prove noninterference.
+Branches exist only as early `return`s. There is no assignment, loop, or exception, so a flow that updates a variable and joins after the branch cannot be written. Labels on fields of a record inside `List<...>` are carried by a pure builtin result and by a field read from that result. A label annotation on a list value itself, label polymorphism, runtime enforcement, and authenticating the caller of `declassify` are not implemented. The body of `impl native` is trusted. The check stops a flow that crosses a declared boundary. It does not prove noninterference.
