@@ -22,6 +22,18 @@ class EvalError(Exception):
     pass
 
 
+class _MissingSeries:
+    """Placeholder for a payload series that is not a list.
+
+    ``_bind_inputs`` puts this object in the flow environment. ``_prepare``
+    restores the original value only when it receives this same object, so a
+    list the flow computed is not replaced by the malformed payload.
+    """
+
+
+_MISSING_SERIES = _MissingSeries()
+
+
 def _dec(value: Any) -> Decimal:
     if isinstance(value, Decimal):
         return value
@@ -168,9 +180,10 @@ class Interpreter:
         window_error = _raw_window_error(raw, granularity)
         if window_error:
             return etsah_stats._error(window_error)
-        # Binding turns a series that is not a list into [], which would hide
-        # bad_series. Hand the original value to prepare_windows so it reports it.
-        if not isinstance(raw.get("series"), list):
+        # The binder forwards _MISSING_SERIES when the payload series is not a
+        # list. Restore that invalid value so prepare_windows still reports
+        # bad_series. Any other list is the one the flow passed.
+        if series is _MISSING_SERIES:
             series = raw.get("series")
         built: dict[str, Any] = {"series": series, "start_date": _date_text(start)}
         if isinstance(granularity, str) and granularity:
@@ -338,7 +351,7 @@ def _bind_inputs(payload: dict[str, Any]) -> dict[str, Any]:
     """
     series = payload.get("series")
     if not isinstance(series, list):
-        series = []
+        series = _MISSING_SERIES
     start = date(1970, 1, 1)
     parsed = payload.get("start_date")
     if isinstance(parsed, str):

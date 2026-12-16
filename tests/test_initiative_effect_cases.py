@@ -6,14 +6,16 @@ Every input is a fictional series of dates and numbers.
 from __future__ import annotations
 
 import json
+import math
 import unittest
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 import support  # noqa: F401
 from etsah import Parser
 import etsah_stats
-from etsah_eval import run_intervention
+from etsah_eval import Interpreter, _bind_inputs, run_intervention
 from support import ROOT
 
 CASES = ROOT / "tests" / "fixtures" / "initiative-effect-cases.json"
@@ -68,9 +70,22 @@ def _gaps(actual, expected, path: str, out: list[str]) -> None:
         if isinstance(actual, bool) or not isinstance(actual, (Decimal, int, float)):
             out.append(f"{path}: {actual!r} is not a number, expected {expected}")
             return
+        if isinstance(actual, float) and not math.isfinite(actual):
+            out.append(f"{path}: nonfinite {actual!r} != {expected}")
+            return
+        if isinstance(actual, Decimal) and not actual.is_finite():
+            out.append(f"{path}: nonfinite {actual!r} != {expected}")
+            return
+        if not expected.is_finite():
+            out.append(f"{path}: {actual!r} != nonfinite {expected!r}")
+            return
         left = actual if isinstance(actual, Decimal) else Decimal(str(actual))
+        if not left.is_finite():
+            out.append(f"{path}: nonfinite {left!r} != {expected}")
+            return
         gap = abs(left - expected)
-        if gap > TOL and gap > TOL * max(abs(left), abs(expected), Decimal(1)):
+        scale = max(abs(left), abs(expected), Decimal(1))
+        if gap > TOL and gap > TOL * scale:
             out.append(f"{path}: {left} != {expected}")
         return
     if type(actual) is not type(expected) or actual != expected:
@@ -122,6 +137,44 @@ class TestInitiativeEffectCases(unittest.TestCase):
                     self.assertGreater(rate * expected["diff"], 0)
         self.assertGreaterEqual(checked, 1)
         self.assertGreaterEqual(wrong_sign, 1)
+
+    def test_nonfinite_results_are_mismatches(self) -> None:
+        finite = Decimal("1.5")
+        samples = (
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+            Decimal("NaN"),
+            float("inf"),
+            float("-inf"),
+            float("nan"),
+        )
+        for actual in samples:
+            out: list[str] = []
+            _gaps(actual, finite, "value", out)
+            self.assertEqual(len(out), 1, actual)
+            self.assertIn("nonfinite", out[0])
+
+    def test_replacement_series_is_used_when_the_payload_series_is_malformed(self) -> None:
+        payload = {
+            "series": "not-a-list",
+            "start_date": "2026-05-05",
+            "window": {"pre_days": 1, "post_days": 1},
+        }
+        interp = Interpreter(self.program, payload)
+        replacement = [
+            {"date": "2026-05-04", "value": 10},
+            {"date": "2026-05-05", "value": 30},
+        ]
+        cut = interp._prepare([replacement, date(2026, 5, 5), 1, 1, "day", "", ""])
+        self.assertEqual(cut["error"], "")
+        self.assertEqual(cut["pre"], [Decimal(10)])
+        self.assertEqual(cut["post"], [Decimal(30)])
+
+        forwarded = _bind_inputs(payload)["series"]
+        self.assertNotIsInstance(forwarded, list)
+        bad = interp._prepare([forwarded, date(2026, 5, 5), 1, 1, "day", "", ""])
+        self.assertEqual(bad["error"], "bad_series")
+        self.assertEqual(run_intervention(self.program, payload)["error"], "bad_series")
 
 
 if __name__ == "__main__":
