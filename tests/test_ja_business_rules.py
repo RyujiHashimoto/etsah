@@ -7,6 +7,7 @@ amounts, dates, and numbers are invented.
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import unittest
@@ -26,6 +27,26 @@ NAMES = (
 )
 
 
+def _child_env() -> dict[str, str]:
+    """Force UTF-8 in the child so a non-UTF-8 locale cannot change the check output."""
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
+    return env
+
+
+def _run_check(name: str) -> tuple[int, str, str]:
+    proc = subprocess.run(
+        [sys.executable, "etsah.py", "check", f"examples/ja/{name}"],
+        cwd=ROOT,
+        env=_child_env(),
+        capture_output=True,
+    )
+    stdout = proc.stdout.decode("utf-8")
+    stderr = proc.stderr.decode("utf-8")
+    return proc.returncode, stdout, stderr
+
+
 def _diagnostics(name: str) -> list:
     text = (SAMPLES / name).read_text(encoding="utf-8")
     return list(Checker(Parser(text).parse()).check())
@@ -35,14 +56,8 @@ class JapaneseBusinessRuleTests(unittest.TestCase):
     def test_each_sample_passes_etsah_check(self) -> None:
         for name in NAMES:
             with self.subTest(name=name):
-                proc = subprocess.run(
-                    [sys.executable, "etsah.py", "check", f"examples/ja/{name}"],
-                    cwd=ROOT,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                )
-                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                code, stdout, stderr = _run_check(name)
+                self.assertEqual(code, 0, stdout + stderr)
 
     def test_samples_have_no_errors_or_warnings(self) -> None:
         for name in NAMES:
@@ -56,6 +71,10 @@ class JapaneseBusinessRuleTests(unittest.TestCase):
         readme = (SAMPLES / "README.md").read_text(encoding="utf-8")
         for name in NAMES:
             self.assertIn(name, readme)
+        self.assertIn("静的な検査", readme)
+        self.assertIn("impl native", readme)
+        self.assertIn("W-PRE", readme)
+        self.assertIn("終了コードは 0 のまま", readme)
 
     def test_samples_are_fictional_and_have_no_contact_details(self) -> None:
         for name in NAMES:

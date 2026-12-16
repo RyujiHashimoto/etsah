@@ -14,6 +14,10 @@
 
 見積の値引き上限は、`discount * 100 <= list_price * max_discount_percent` で見ます。個人情報の例は、`pii` と `confidential` のラベルを付け、外部の通信 `net(*)` がどちらも受け入れないと宣言します。経費と契約の例は、支払いと契約の変更に人の承認ゲートが無いと止まる仕組みを使います。返却期限は、日付どうしの比較です。
 
+`sink` と `policy` の検査は、宣言した flow がどこへデータを渡すかの静的な検査です。`impl native` の中身、つまり顧客台帳（CRM）や社内チャットの実装は、検査器からは信頼されます。同じ宛先の制限は、その実装自身が守る必要があります。検査器は、宣言と違う送り先を実行時に止めません。
+
+見積と返却のサンプルは、flow の中に書いた具体的な数値と日付を、静的に検査します。事前条件が定数の比較で偽だと分かるときは、`etsah check` が `E-PRE` で失敗し、終了コードは 0 ではありません。変数が残っていて真偽を決められない事前条件は `W-PRE` になり、終了コードは 0 のままです。実行時にその条件を守るのは、この flow を呼ぶ側です。
+
 ```bash
 python3 etsah.py check examples/ja/quote_discount_limit.etsah
 python3 etsah.py check examples/ja/personal_info_internal_only.etsah
