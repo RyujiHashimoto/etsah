@@ -36,6 +36,8 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 ### 財務で先に足すもの
 
+設計案: [expense_claim / contract_review 契約パターン設計案](design/expense-claim-contract-review.md)
+
 1. `expense_claim` — 経費の申請、承認、監査。`write(expenses)` は `pii`/`internal`、`notify(approver)` は `pii`/`internal`、`emit(audit)` は `internal` のみ。
 2. `invoice_payment` — 請求書の承認と支払。`read(invoices)`、`write(payments)`、`net(bank)`、`emit(audit)`。`net(bank)` は `internal` のみ、`spend` は承認ゲート必須。
 3. `journal_entry` — 仕訳。借方・貸方の合計一致、期間締め、監査ログ。金額は整数の最小単位で扱う。
@@ -59,6 +61,8 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 | 知的財産・ライセンス | なし | 未 | ライセンス、再利用条件、帰属、輸出管理が未対応 |
 
 ### 法務で先に足すもの
+
+設計案: [expense_claim / contract_review 契約パターン設計案](design/expense-claim-contract-review.md)
 
 1. `contract_review` — 契約の法務レビュー。`read(contracts)`、`write(reviews)`、`notify(legal)`、`emit(audit)`。レビュー本文は `privileged`、監査は `internal` のみ。
 2. `nda` — NDA の締結と期限。`read(ndas)`、`write(ndas)`、`emit(audit)`。開示範囲と期限をスロット化する。
