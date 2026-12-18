@@ -41,6 +41,6 @@ Start with [AGENTS.md](AGENTS.md) if you will change the tree. Do not refactor t
 ## Optional
 
 - [patterns/PATTERNS.md](patterns/PATTERNS.md): Pattern-language design (Japanese).
-- [patterns/registry/README.md](patterns/registry/README.md): Registry layout. 28 JSON manifests plus `index.json`.
+- [patterns/registry/README.md](patterns/registry/README.md): Registry layout. 29 JSON manifests plus `index.json`.
 - [LICENSE](LICENSE): MIT license text.
 - [.github/workflows/ci.yml](.github/workflows/ci.yml): Exact CI commands (unit tests, contract checks, broken-example assertions, pattern index, bench).

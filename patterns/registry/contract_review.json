@@ -1,0 +1,109 @@
+{
+  "name": "contract_review",
+  "version": "0.1.0",
+  "intent": "契約の法務レビューを起票し、privileged のレビュー本文を法務内に保持し、所有者への共有と監査を制限する",
+  "tags": [
+    "contract",
+    "legal",
+    "review",
+    "privileged",
+    "compliance",
+    "契約",
+    "法務",
+    "レビュー",
+    "秘匿"
+  ],
+  "slots": {
+    "entity": {
+      "type": "entity",
+      "required": true,
+      "desc": "契約エンティティ"
+    },
+    "review": {
+      "type": "entity",
+      "required": true,
+      "desc": "契約レビューエンティティ。省略すると privileged の本文がフローに入らない"
+    },
+    "reviewer": {
+      "type": "role",
+      "required": true,
+      "desc": "法務レビュアーのロール。* は不可"
+    },
+    "owner": {
+      "type": "role",
+      "required": true,
+      "desc": "契約所有者のロール"
+    },
+    "on_approved": {
+      "type": "hook",
+      "required": false,
+      "desc": "承認後の処理。業務承認は approval に委ねる"
+    }
+  },
+  "requires_fields": {
+    "status": "String",
+    "version": "Int"
+  },
+  "bound_roles": ["reviewer", "owner"],
+  "effects": [
+    "read(contracts)",
+    "read(reviews)",
+    "write(reviews)",
+    "notify(legal)",
+    "notify(owner)",
+    "emit(audit)"
+  ],
+  "data_policy": {
+    "labels": ["pii", "internal", "privileged"],
+    "sources": {
+      "entity": ["pii", "internal"],
+      "review": ["privileged", "pii", "internal"]
+    },
+    "sinks": {
+      "write(reviews)": {"accepts": ["privileged", "pii", "internal"]},
+      "notify(legal)": {"accepts": ["privileged", "pii", "internal"]},
+      "notify(owner)": {"accepts": ["pii", "internal"]},
+      "emit(audit)": {"accepts": ["internal"]}
+    },
+    "rejects": {
+      "net(*)": ["privileged", "pii"]
+    }
+  },
+  "states": [
+    "draft",
+    "in_review",
+    "changes_requested",
+    "approved",
+    "rejected",
+    "superseded"
+  ],
+  "transitions": [
+    {"from": "draft", "on": "submit", "to": "in_review", "effect": "notify(legal)"},
+    {"from": "in_review", "on": "request_changes", "to": "changes_requested", "effect": "notify(owner)"},
+    {"from": "in_review", "on": "approve", "to": "approved", "effect": "emit(audit)"},
+    {"from": "in_review", "on": "reject", "to": "rejected", "effect": "notify(owner)"},
+    {"from": "changes_requested", "on": "resubmit", "to": "in_review", "effect": "notify(legal)"},
+    {"from": "approved", "on": "supersede", "to": "superseded", "effect": "emit(audit)"}
+  ],
+  "artifacts": [
+    {"path": "db/schema.sql#contract_reviews", "kind": "SQL", "lines": 22, "desc": "contracts, contract_reviews, audit_log"},
+    {"path": "api/contracts/reviews/route.ts", "kind": "API", "lines": 90, "desc": "レビューの作成・一覧"},
+    {"path": "api/contracts/reviews/[id]/route.ts", "kind": "API", "lines": 80, "desc": "承認・差し戻し・却下"},
+    {"path": "app/(legal)/contracts/[id]/review.tsx", "kind": "UI", "lines": 100, "desc": "法務レビュー画面"},
+    {"path": "app/(owner)/contracts/[id]/status.tsx", "kind": "UI", "lines": 60, "desc": "所有者向け状態表示"},
+    {"path": "lib/contract-reviews.ts", "kind": "TS", "lines": 90, "desc": "状態遷移、共有、監査"},
+    {"path": "tests/contract-reviews.test.ts", "kind": "TEST", "lines": 90, "desc": "レビュー・共有・監査のテスト"}
+  ],
+  "examples": ["examples/contract_review_policy.etsah"],
+  "notes": [
+    "privileged はアプリが付ける分類ラベルであり、法的な秘匿特権の成立を判定しない。",
+    "レビュー本文を所有者へ送るには、legal_reviewer による declassify と理由の記録が必要。",
+    "契約の締結・電子署名・業務承認はこのパターンに含めない。"
+  ],
+  "provenance": {
+    "author": "橋元 龍二",
+    "date": "2026-12-17",
+    "extracted_from": ["contract", "approval"],
+    "note": "法務レビューの契約層。法的判断と電子署名は別。"
+  }
+}

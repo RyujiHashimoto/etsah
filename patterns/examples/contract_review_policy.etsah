@@ -1,0 +1,39 @@
+# 契約レビュー（情報フロー）: 契約とレビュー本文の PII / privileged は法務内に留め、
+# 監査ログには internal だけを流す。所有者への共有は declassify した要約だけ。
+# 法的な秘匿特権の成否を判定するものではない。
+app contract_review_flow
+  stack nextjs, postgres
+  freedom guided
+
+  entity Contract
+    id: Id
+    title: String @internal
+    counterparty: String @internal
+    contact_email: String @pii
+    value: Money @internal
+    start_date: Date @internal
+    end_date: Date @internal
+    status: String @internal
+    version: Int @internal
+
+  entity ContractReview
+    id: Id
+    contract: Contract
+    reviewer: String @pii
+    review_body: String @privileged
+    comments: String @privileged
+    decision: String @internal
+    reviewed_at: Date @internal
+
+  policy
+    labels pii, internal, privileged
+    sink write(reviews) accepts privileged, pii, internal
+    sink notify(legal) accepts privileged, pii, internal
+    sink notify(contract_owner) accepts pii, internal
+    sink emit(audit) accepts internal
+
+  pattern contract_review Contract
+    entity: Contract
+    review: ContractReview
+    reviewer: legal_reviewer
+    owner: contract_owner

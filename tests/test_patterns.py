@@ -150,6 +150,7 @@ class TestSlots(unittest.TestCase):
             "upload": {"entity", "field"},
             "approval": {"entity", "approver"},
             "expense_claim": {"entity", "applicant", "approver"},
+            "contract_review": {"entity", "review", "reviewer", "owner"},
             "scene": {"title", "body"},
             "activity_log": {"entity", "events"},
             "archive": {"entity", "timestamp"},

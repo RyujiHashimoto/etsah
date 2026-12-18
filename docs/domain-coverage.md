@@ -4,8 +4,8 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 ## 現状
 
-- パターン数: 28
-- `data_policy` を持つパターン: 15（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `crud`, `dispatch_contract`, `expense_claim`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `timesheet`, `upload`）
+- パターン数: 29
+- `data_policy` を持つパターン: 16（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `contract_review`, `crud`, `dispatch_contract`, `expense_claim`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `timesheet`, `upload`）
 - テスト: `python3 -m unittest discover -s tests`。件数は CI を正とする。
 - `security.json` は、ラベル、フロー、sink、declassify、guarantees、unresolved、verified、complete を持つ。
 
@@ -52,7 +52,7 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 | 承認証跡 | `approval`, `approval_gate` | 半 | 承認なしの外部効果を `E-POLICY` で止める。ラベル付き `approval_policy.etsah` は無い。署名付き承認は `etsah approve` |
 | 監査ログ | `emit(audit)` | 半 | `internal` のみを監査に流すパターンが多い。専用パターンとラベル付き例は無く、改ざん防止、保存期間、WORM は未対応 |
 | アクセス制御 | `auth` | 半 | ロールと `declassify` の整合。ラベル付き `auth_policy.etsah` は無く、職務分離（SoD）の一般検査は未対応 |
-| 契約レビュー | なし | 未 | 法務レビュー、版管理、承認、特約条項、抵触条件が未対応 |
+| 契約レビュー | `contract_review` | 済 | `no privileged to emit(audit)`、`no privileged to notify(contract_owner)`。レビュー本文は法務内に保持。電子署名、締結、法的判断は別 |
 | NDA | なし | 未 | 締結、期限、開示範囲、秘密保持、失効が未対応 |
 | リーガルホールド | なし | 未 | 削除禁止、保存期間延長、対象者の特定、解除が未対応 |
 | 保存期間・削除 | `archive` | 半 | アーカイブの表現のみ。保持期間、削除、法的保留の優先が未対応 |
@@ -65,10 +65,11 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 設計案: [expense_claim / contract_review 契約パターン設計案](design/expense-claim-contract-review.md)
 
-1. `contract_review` — 契約の法務レビュー。`read(contracts)`、`write(reviews)`、`notify(legal)`、`emit(audit)`。レビュー本文は `privileged`、監査は `internal` のみ。
-2. `nda` — NDA の締結と期限。`read(ndas)`、`write(ndas)`、`emit(audit)`。開示範囲と期限をスロット化する。
-3. `legal_hold` — 対象レコードの削除禁止。`read(records)`、`write(holds)`、`emit(audit)`。`archive` より優先する。
-4. `data_subject_request` — 開示・削除請求。`read(subjects)`、`write(requests)`、`net(email)`、`emit(audit)`。本人への送信だけ `pii` を許可し、監査は `internal` のみ。
+`contract_review` は実装済みである。次に足すもの:
+
+1. `nda` — NDA の締結と期限。`read(ndas)`、`write(ndas)`、`emit(audit)`。開示範囲と期限をスロット化する。
+2. `legal_hold` — 対象レコードの削除禁止。`read(records)`、`write(holds)`、`emit(audit)`。`archive` より優先する。
+3. `data_subject_request` — 開示・削除請求。`read(subjects)`、`write(requests)`、`net(email)`、`emit(audit)`。本人への送信だけ `pii` を許可し、監査は `internal` のみ。
 
 ## その他の業務パターン
 

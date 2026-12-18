@@ -527,6 +527,77 @@
       "path": "registry/comment_thread.json"
     },
     {
+      "name": "contract_review",
+      "version": "0.1.0",
+      "intent": "契約の法務レビューを起票し、privileged のレビュー本文を法務内に保持し、所有者への共有と監査を制限する",
+      "tags": [
+        "contract",
+        "legal",
+        "review",
+        "privileged",
+        "compliance",
+        "契約",
+        "法務",
+        "レビュー",
+        "秘匿"
+      ],
+      "slots": {
+        "entity": {
+          "required": true,
+          "desc": "契約エンティティ"
+        },
+        "review": {
+          "required": true,
+          "desc": "契約レビューエンティティ。省略すると privileged の本文がフローに入らない"
+        },
+        "reviewer": {
+          "required": true,
+          "desc": "法務レビュアーのロール。* は不可"
+        },
+        "owner": {
+          "required": true,
+          "desc": "契約所有者のロール"
+        },
+        "on_approved": {
+          "required": false,
+          "desc": "承認後の処理。業務承認は approval に委ねる"
+        }
+      },
+      "states": [
+        "draft",
+        "in_review",
+        "changes_requested",
+        "approved",
+        "rejected",
+        "superseded"
+      ],
+      "effects": [
+        "read(contracts)",
+        "read(reviews)",
+        "write(reviews)",
+        "notify(legal)",
+        "notify(owner)",
+        "emit(audit)"
+      ],
+      "examples": [
+        "examples/contract_review_policy.etsah"
+      ],
+      "path": "registry/contract_review.json",
+      "data_policy": {
+        "labels": [
+          "internal",
+          "pii",
+          "privileged"
+        ],
+        "sinks": [
+          "emit(audit)",
+          "notify(legal)",
+          "notify(owner)",
+          "write(reviews)"
+        ]
+      }
+    },
+    {
       "name": "crud",
       "version": "0.1.0",
       "intent": "エンティティの一覧・詳細・作成・更新・削除を、管理画面とAPIで提供する",
