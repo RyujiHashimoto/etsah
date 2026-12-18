@@ -117,6 +117,16 @@ How to add a pattern, the review bar, and versioning are in
 [CONTRIBUTING.md](CONTRIBUTING.md). Vulnerability reports follow
 [SECURITY.md](SECURITY.md). Conduct follows [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
+## Release
+
+The distribution is `etsah`. Update `version` in `pyproject.toml` and
+`__version__` in `etsah_mcp/__init__.py`, update `CHANGELOG.md`, and add
+`docs/releases/v<version>.md`. Merge the release pull request after CI
+passes, then create a GitHub Release with a tag such as `v0.7.0`.
+`.github/workflows/publish.yml` publishes it with PyPI Trusted
+Publishing; do not add a PyPI token to the repository. The one-time
+publisher setup is in `docs/publishing.md`.
+
 ## Branch and pull request workflow
 
 - Work on a topic branch and open a pull request into `main`.

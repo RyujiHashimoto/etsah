@@ -179,7 +179,7 @@ Any client that launches a stdio server can use:
 }
 ```
 
-After `pip install -e .` from this checkout, `command` may be `etsah-mcp` with an empty `args` list. That install is local. This repository is not published as a package from this change.
+After `pip install -e .` from this checkout, or `pipx install etsah`, `command` may be `etsah-mcp` with an empty `args` list. The package is published as `etsah`.
 
 The wire format is JSON-RPC 2.0, one JSON object per line. `initialize`, `tools/list`, and `tools/call` are implemented. The server returns the protocol version the client sent. A client that still sends `Content-Length` headers is accepted on input; replies are always one line.
 

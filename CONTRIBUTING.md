@@ -2,9 +2,7 @@
 
 Etsah is a prototype of a language in which an AI writes, an AI verifies, and a human reads. The useful contributions are a **new pattern in the registry** and a **smaller, more general form of a pattern that already exists**.
 
-Questions go to [GitHub Issues](https://github.com/RyujiHashimoto/etsah/issues). Vulnerability reports follow [SECURITY.md](SECURITY.md). Conduct reports follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
-
-`oss@j-prout.co.jp` is a placeholder for the owner to confirm. It is not a monitored contact until the owner says so. Use GitHub Issues until then.
+Questions and early ideas go to [GitHub Discussions](https://github.com/RyujiHashimoto/etsah/discussions). Reproducible bugs and concrete documentation fixes go to [GitHub Issues](https://github.com/RyujiHashimoto/etsah/issues). Vulnerability reports follow [SECURITY.md](SECURITY.md). Conduct reports follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 The contract spec's original is [SPEC.md](SPEC.md) (Japanese). [SPEC.en.md](SPEC.en.md) is a translation. If they disagree, `SPEC.md` wins. Update `SPEC.md` in the same pull request when a change alters syntax, types, effects, or preconditions, and update the translation in the same pull request.
 
@@ -14,9 +12,19 @@ The contract spec's original is [SPEC.md](SPEC.md) (Japanese). [SPEC.en.md](SPEC
 
 ## A small pull request
 
-A small pull request is welcome: one help text, one test, or a docs sentence that is wrong. Do not refactor the checker in `etsah.py` for cleanliness. Do not add a package, publish to PyPI, push a tag, or open a GitHub Issue on behalf of the project unless the owner asked.
+A small pull request is welcome: one help text, one test, or a docs sentence that is wrong. Do not refactor the checker in `etsah.py` for cleanliness. Do not add a package, publish to PyPI, or push a tag without the owner's approval. You do not need permission to open a documentation issue or ask a question in Discussions.
 
-Candidates that are not opened as issues yet are in [docs/contributor-issue-drafts.md](docs/contributor-issue-drafts.md). Open issues labeled `good first issue`, when any exist, are listed by GitHub: <https://github.com/RyujiHashimoto/etsah/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22>.
+Start with an open issue labeled `good first issue`: <https://github.com/RyujiHashimoto/etsah/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22>. If you want to work on something that is not listed, open a Discussion in Ideas before writing a large patch.
+
+## First contribution
+
+| Time | Change | Where |
+|---|---|---|
+| 15 minutes | Fix a docs sentence, a link, or a diagnostic table row | `docs/`, `README.md` |
+| 1 hour | Translate a core page, or add a small example with a test | `docs/`, `examples/`, `tests/` |
+| 1 day | Add a pattern manifest with two examples and a bench run | `patterns/registry/` |
+
+The owner tries to respond to a new issue or pull request within a few business days. A draft pull request is welcome when you want early feedback.
 
 Python 3.12 or 3.13 is enough. The tests use the standard library only.
 
@@ -75,7 +83,7 @@ $env:PYTHONPATH="tests"
 python -m unittest test_checker.TestCli
 ```
 
-`pip install .` exposes the `etsah`, `etsahc`, and `etsah-mcp` console scripts. See the README. The package is not published. Do not upload it to PyPI from a contribution.
+`pip install .` exposes the `etsah`, `etsahc`, and `etsah-mcp` console scripts. See the README. The package is published as `etsah`; do not upload it to PyPI from a contribution.
 
 Optional local install, from the repository root:
 
@@ -149,13 +157,16 @@ If a change alters the meaning of syntax, types, effects, or preconditions in `e
 - 小さな Pull Request を歓迎します。ヘルプ一文、テスト一つ、誤りの訂正で足ります。
 - テストは `python3 -m unittest discover -s tests`。Python 3.12 または 3.13。依存パッケージはありません。
 - `etsah.py`、`etsah_api.py`、`etsah_import.py` を変えたら、`docs/playground/runtime/` の同名ファイルをバイト単位で同じにしてください。`cmp -s` で確認します。
-- まだ Issue になっていない候補は [docs/contributor-issue-drafts.md](docs/contributor-issue-drafts.md) です。開いている `good first issue` は GitHub のラベルで探します。
+- 最初は `good first issue` の付いた Issue から選んでください: <https://github.com/RyujiHashimoto/etsah/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22>。一覧にない大きな変更は、先に Discussions の Ideas で相談してください。
 - クラス一つは `PYTHONPATH=tests python3 -m unittest test_checker.TestCli`。`tests.` で始めると `support` が見つかりません。
 - 新しいパターンは `patterns/registry/<name>.json` を足し、`python3 etsahc.py index` で索引を更新して Pull Request にします。同じ形が二度以上出てから追加します。
 - AI が書いた Pull Request も、人間のレビューが必須です。
-- 質問は [GitHub Issues](https://github.com/RyujiHashimoto/etsah/issues)。脆弱性は [SECURITY.md](SECURITY.md)。
-- `oss@j-prout.co.jp` はオーナー確認前の仮アドレスです。確認されるまでは Issues を使ってください。
+- 質問と初期アイデアは [GitHub Discussions](https://github.com/RyujiHashimoto/etsah/discussions)。再現できる不具合と具体的な文書修正は [GitHub Issues](https://github.com/RyujiHashimoto/etsah/issues)。脆弱性は [SECURITY.md](SECURITY.md)。
 - 検査器の意味を変えるときは `SPEC.md` と `SPEC.en.md` を同じ Pull Request で更新してください。ドキュメントだけの変更で `etsah.py` を整形し直さないでください。
+
+## Project direction
+
+[GOVERNANCE.md](GOVERNANCE.md) describes the roles and the decision process. [ROADMAP.md](ROADMAP.md) lists the current priorities and non-goals.
 
 ## License
 

@@ -1,7 +1,8 @@
 # Example only. This file is not a workflow of the Etsah repository.
 # Copy it to .github/workflows/etsah.yml in the repository that holds the
-# contracts. The action installs Etsah from this checkout. It is not on PyPI.
-# Tags are not published. Pin @main.
+# contracts. The action installs Etsah from this checkout. The package is
+# published as etsah; the action is not on the Marketplace yet. Pin @main or a
+# release tag.
 
 name: etsah
 
