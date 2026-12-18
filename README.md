@@ -9,8 +9,9 @@ The check fails on the contract, not on a live call. A task that sends mail with
 **Contracts for AI agents: declare effects and approvals, catch unsafe automations before they run.**
 
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/etsah?label=PyPI)](https://pypi.org/project/etsah/)
 [![ci](https://github.com/RyujiHashimoto/etsah/actions/workflows/ci.yml/badge.svg)](https://github.com/RyujiHashimoto/etsah/actions/workflows/ci.yml)
-[![playground](https://img.shields.io/badge/playground-try%20it-2f6f4e)](docs/playground/index.html)
+[![playground](https://img.shields.io/badge/playground-try%20it-2f6f4e)](https://ryujihashimoto.github.io/etsah/playground/)
 
 It stops an agent from emailing a customer, charging a card, changing a contract, or calling a host that is not allowlisted, before any of those calls run. An AI writes the specification. A separate checker verifies it. A human reads the summary and the GUI.
 
@@ -29,11 +30,22 @@ task draft_reply(ticket_id: Id) -> Bool
   gate approve_reply
 ```
 
-[Try it in your browser](docs/playground/index.html). The page is static files under `docs/playground/`. It goes live once GitHub Pages is enabled for this repository, with `/docs` as the site source. This repository does not enable Pages by itself.
+[Try it in your browser](https://ryujihashimoto.github.io/etsah/playground/). The page is static files under `docs/playground/`, served by GitHub Pages from `/docs`.
+
+## Install
+
+The published package is `etsah`.
+
+```bash
+pipx install etsah
+etsah --help
+```
+
+`uvx etsah` runs the same checker without a persistent install. The examples below install a checkout, so the sample files and tests are next to the commands.
 
 ## Quickstart
 
-Python 3.12 or 3.13, and the standard library. No extra packages. Nothing from this repository is on PyPI. Clone it and install that checkout. GitHub Pages is not enabled for this repository.
+Python 3.12 or 3.13, and the standard library. No extra packages. To install a checkout:
 
 ```bash
 git clone https://github.com/RyujiHashimoto/etsah.git
@@ -47,7 +59,7 @@ On Debian and Ubuntu, `python3 -m venv` needs the matching `python3.12-venv` or 
 The install provides `etsah`, `etsahc`, and `etsah-mcp`. Unless a block is labeled Windows, the commands below use the Linux and macOS paths. Run them from the clone. A fresh install ends with:
 
 ```text
-Successfully installed prout-lang-0.1.0
+Successfully installed etsah-0.7.0
 ```
 
 `pip install .` may download the build backend (setuptools) into a temporary build environment. The installed program has no third-party dependencies.
@@ -235,7 +247,7 @@ Five-minute tour: [docs/en/agents-quickstart.md](docs/en/agents-quickstart.md). 
 
 ## Check a pull request
 
-The composite action at the root of this repository checks `.etsah` files. Each diagnostic is a GitHub annotation (`::error file=...,line=...::`). It sets up Python, copies this action to the runner's temporary directory, installs that copy with `python3 -I -m pip`, and runs `etsah check`. A module named `pip` in the caller checkout is not executed, and the install does not write a build directory into that checkout. Nothing is published to PyPI. Tags are not published. Pin `@main`. A copy-paste workflow is [docs/github-action.yml](docs/github-action.yml). That file is an example. It is not a workflow of this repository.
+The composite action at the root of this repository checks `.etsah` files. Each diagnostic is a GitHub annotation (`::error file=...,line=...::`). It sets up Python, copies this action to the runner's temporary directory, installs that copy with `python3 -I -m pip`, and runs `etsah check`. A module named `pip` in the caller checkout is not executed, and the install does not write a build directory into that checkout. The package is published as `etsah`; the action is not on the Marketplace yet. Pin `@main` or a release tag. A copy-paste workflow is [docs/github-action.yml](docs/github-action.yml). That file is an example. It is not a workflow of this repository.
 
 ```yaml
 on:
@@ -260,7 +272,7 @@ This repository's `verify` job calls the action with `uses: ./` on a passing fil
 
 ## Renamed from prout
 
-The language is Etsah. For one minor version, the old commands `prout`, `proutc`, and `prout-mcp` still run and write `新名称は etsah` to stderr. `.prout` files still check. `import prout` and the other old module names re-export the `etsah` modules. `PROUT_*` environment variables are still read when the matching `ETSAH_*` variable is unset, and approval tokens that start with `prout1.` still verify. The repository URL is https://github.com/RyujiHashimoto/etsah.
+The language is Etsah, and the PyPI distribution is `etsah`. For one minor version, the old commands `prout`, `proutc`, and `prout-mcp` still run and write `新名称は etsah` to stderr. `.prout` files still check. `import prout` and the other old module names re-export the `etsah` modules. `PROUT_*` environment variables are still read when the matching `ETSAH_*` variable is unset, and approval tokens that start with `prout1.` still verify. The repository URL is https://github.com/RyujiHashimoto/etsah.
 
 ## What the checker enforces
 
@@ -428,7 +440,7 @@ Design and limits: [docs/staffing.md](docs/staffing.md). The contract layer can 
 
 ## Status
 
-Prototype. No release tag. Not published to PyPI. `build` emits a report, a demo, a manifest, and `security.json`. It does not emit API or database source. Cron does not run, budget counters are not stored, and there is no idempotency store. Branches are early returns only; there is no assignment, loop, or exception.
+Alpha, v0.7.0. Published on PyPI as `etsah`. `build` emits a report, a demo, a manifest, and `security.json`. It does not emit API or database source. Cron does not run, budget counters are not stored, and there is no idempotency store. Branches are early returns only; there is no assignment, loop, or exception.
 
 ## Documentation
 
@@ -441,7 +453,7 @@ Prototype. No release tag. Not published to PyPI. `build` emits a report, a demo
 | [docs/en/mcp.md](docs/en/mcp.md) | English | MCP server and guard |
 | [docs/mcp.ja.md](docs/mcp.ja.md) | Japanese | MCP server and guard |
 | [docs/diagnostics.md](docs/diagnostics.md) | English | Every diagnostic code the contract and pattern checkers emit, with its layer and meaning. If it disagrees with `SPEC.md`, `SPEC.md` wins |
-| [docs/playground/index.html](docs/playground/index.html) | Browser | Static checker. Needs GitHub Pages to be public |
+| [Playground](https://ryujihashimoto.github.io/etsah/playground/) | Browser | Static checker, public on GitHub Pages |
 | [docs/ai_automation.md](docs/ai_automation.md) | Japanese | Agent and task design |
 | [docs/information-flow.md](docs/information-flow.md) | Japanese | Label design and current limits |
 | [docs/domain-coverage.md](docs/domain-coverage.md) | Japanese | Finance, legal, and compliance coverage map, gaps, and completion criteria |
@@ -450,7 +462,9 @@ Prototype. No release tag. Not published to PyPI. `build` emits a report, a demo
 | [CONTRIBUTING.md](CONTRIBUTING.md) | English, short Japanese section | Patterns, review, tests |
 | [SECURITY.md](SECURITY.md) | English | How to report a vulnerability |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | English | Contributor Covenant 2.1 |
-| [CHANGELOG.md](CHANGELOG.md) | English | Unreleased notes |
+| [CHANGELOG.md](CHANGELOG.md) | English | Release notes and unreleased changes |
+| [docs/releases/v0.7.0.md](docs/releases/v0.7.0.md) | English | v0.7.0 release notes |
+| [docs/publishing.md](docs/publishing.md) | English | PyPI Trusted Publishing and release steps |
 | [docs/launch-checklist.md](docs/launch-checklist.md) | Japanese | Owner decisions before a public launch |
 
 ## Repository
@@ -472,7 +486,7 @@ docs/playground/         browser checker (static, Pyodide)
 
 ## Contributing
 
-New patterns are JSON in `patterns/registry/`. A small pull request is welcome. Human review is required, including when an agent wrote the patch. See [CONTRIBUTING.md](CONTRIBUTING.md). Tasks that are not opened as issues yet are listed in [docs/contributor-issue-drafts.md](docs/contributor-issue-drafts.md). Agents changing this repository should start with [AGENTS.md](AGENTS.md).
+New patterns are JSON in `patterns/registry/`. A small pull request is welcome. Human review is required, including when an agent wrote the patch. See [CONTRIBUTING.md](CONTRIBUTING.md). Open tasks labeled `good first issue` are listed in [GitHub Issues](https://github.com/RyujiHashimoto/etsah/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Agents changing this repository should start with [AGENTS.md](AGENTS.md).
 
 ## License
 

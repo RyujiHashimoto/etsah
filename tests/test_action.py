@@ -421,7 +421,7 @@ class FailOnAndFilesTests(unittest.TestCase):
         self.assertFalse((caller / "PWNED").exists(), output)
         self.assertNotEqual(proc.returncode, 99, output)
         self.assertNotIn("executed", output)
-        self.assertIn("prout-lang", output)
+        self.assertIn("etsah-", output)
 
     def test_files_replaces_the_glob(self) -> None:
         proc, _, result = run_action(
@@ -508,14 +508,14 @@ class ActionMetadataTests(unittest.TestCase):
         workflow_dir = ROOT / ".github" / "workflows"
         self.assertFalse((workflow_dir / "github-action.yml").exists())
 
-    def test_readmes_pin_main_and_say_tags_are_unpublished(self) -> None:
+    def test_readmes_pin_main_or_a_release_tag_and_describe_the_action(self) -> None:
         english = (ROOT / "README.md").read_text(encoding="utf-8")
         japanese = (ROOT / "README.ja.md").read_text(encoding="utf-8")
         for text in (english, japanese):
             self.assertIn("RyujiHashimoto/etsah@main", text)
             self.assertIn("uses: ./", text)
-        self.assertIn("Tags are not published", english)
-        self.assertIn("タグは未公開", japanese)
+        self.assertIn("Pin `@main` or a release tag", english)
+        self.assertIn("@main` またはリリースタグ", japanese)
 
 
 if __name__ == "__main__":

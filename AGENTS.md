@@ -14,12 +14,12 @@ The language is Etsah. For one minor version, `prout`, `proutc`, and `prout-mcp`
 
 `python3 -m unittest discover -s tests` runs the full suite on Python 3.12 and 3.13. CI is the source of truth for the current test count; do not hard-code totals in docs.
 
-`action.yml` is a composite action. Another repository calls it with `uses: RyujiHashimoto/etsah@main` after `actions/checkout`. Tags are not published. The `verify` job calls the same action with `uses: ./` on a passing file and on `examples/ai_tasks_broken.etsah`.
+`action.yml` is a composite action. Another repository calls it with `uses: RyujiHashimoto/etsah@main` or a release tag after `actions/checkout`. The `verify` job calls the same action with `uses: ./` on a passing file and on `examples/ai_tasks_broken.etsah`.
 
 ## Build, test, and run
 
 Python 3.12, standard library only. `pyproject.toml` lists no
-third-party dependencies. Nothing is published to PyPI. CI is the
+third-party dependencies. The package is published to PyPI as `etsah`. CI is the
 `verify` job in `.github/workflows/ci.yml` and uses a matrix of Python
 3.12 and 3.13.
 That job also creates a virtualenv outside the checkout, runs
