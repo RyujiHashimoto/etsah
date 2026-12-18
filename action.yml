@@ -3,12 +3,31 @@ description: Check Etsah files and publish diagnostics as GitHub annotations. Th
 author: Ryuji Hashimoto (J-PROUT Inc.)
 
 inputs:
+  files:
+    description: >
+      Newline-separated paths, relative to the workspace. When this is
+      non-empty it is the file list, and glob is not used. A missing path,
+      or a path that resolves outside the workspace, is reported for that
+      file. Other listed files are still checked.
+    required: false
+    default: ""
   glob:
     description: >
-      Newline-separated globs, relative to the workspace. A {a,b} group
-      expands once. The default matches .etsah and .prout files.
+      Newline-separated globs, relative to the workspace. Used when files
+      is empty. A {a,b} group expands once. The default matches .etsah and
+      .prout files.
     required: false
     default: "**/*.{etsah,prout}"
+  fail-on:
+    description: >
+      error (default) fails the job when etsah check would exit non-zero:
+      an error or a file that cannot be read or parsed. A warning does not
+      fail the job. warning also fails when the checker reports a warning.
+      never prints checker results and exits 0. A missing path, a path
+      outside the workspace, or another action configuration error still
+      fails the job.
+    required: false
+    default: error
   scope:
     description: >
       pull-request (default) checks files the pull request changes. On any
@@ -55,12 +74,29 @@ runs:
       with:
         python-version: ${{ inputs.python-version }}
 
+    - name: Install Etsah from this action
+      shell: bash
+      env:
+        ETSAH_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -eu
+        stage="${RUNNER_TEMP}/etsah-action-src"
+        rm -rf "$stage"
+        mkdir -p "$stage"
+        cp -a "${ETSAH_ACTION_PATH}/." "$stage/"
+        cd "${RUNNER_TEMP}"
+        python3 -I -m pip install --disable-pip-version-check "$stage"
+
     - name: Check Etsah files
       id: check
       shell: bash
       env:
+        ETSAH_ACTION_PATH: ${{ github.action_path }}
+        ETSAH_FILES: ${{ inputs.files }}
         ETSAH_GLOB: ${{ inputs.glob }}
+        ETSAH_FAIL_ON: ${{ inputs.fail-on }}
         ETSAH_SCOPE: ${{ inputs.scope }}
         ETSAH_ALLOW_NET: ${{ inputs.allow-net }}
         ETSAH_DENY_NET: ${{ inputs.deny-net }}
-      run: python3 "${{ github.action_path }}/scripts/etsah_action.py"
+        ETSAH_CHECK_COMMAND: etsah
+      run: python3 "${ETSAH_ACTION_PATH}/scripts/etsah_action.py"

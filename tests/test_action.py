@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,22 @@ assert _SPEC is not None and _SPEC.loader is not None
 etsah_action = importlib.util.module_from_spec(_SPEC)
 sys.modules["etsah_action"] = etsah_action
 _SPEC.loader.exec_module(etsah_action)
+
+
+def _run_blocks(text: str) -> str:
+    """Shell scripts from action.yml, without the env values Actions interpolates."""
+    blocks: list[str] = []
+    collecting = False
+    for line in text.splitlines():
+        if line.strip() == "run: |":
+            collecting = True
+            continue
+        if collecting:
+            if line.startswith("        "):
+                blocks.append(line.strip())
+            else:
+                collecting = False
+    return "\n".join(blocks)
 
 
 def run_action(
@@ -43,10 +60,13 @@ def run_action(
         "GITHUB_OUTPUT",
         "GITHUB_STEP_SUMMARY",
         "GITHUB_REPOSITORY",
+        "ETSAH_FILES",
         "ETSAH_GLOB",
+        "ETSAH_FAIL_ON",
         "ETSAH_SCOPE",
         "ETSAH_ALLOW_NET",
         "ETSAH_DENY_NET",
+        "ETSAH_CHECK_COMMAND",
         "ETSAH_RESULT_PATH",
     ):
         env.pop(key, None)
@@ -321,12 +341,154 @@ class CheckerActionTests(unittest.TestCase):
         self.assertIn("actions/checkout", proc.stdout)
 
 
+class FailOnAndFilesTests(unittest.TestCase):
+    def test_leading_dot_slash_does_not_strip_a_hidden_name(self) -> None:
+        self.assertEqual(
+            etsah_action.split_files("./.hidden/contract.etsah\n.github/contracts/a.etsah"),
+            [".hidden/contract.etsah", ".github/contracts/a.etsah"],
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hidden = root / ".github" / "contracts"
+            hidden.mkdir(parents=True)
+            (hidden / "a.etsah").write_text(GOOD, encoding="utf-8")
+            plain = root / "github" / "contracts"
+            plain.mkdir(parents=True)
+            (plain / "a.etsah").write_text(BAD, encoding="utf-8")
+            proc, _, result = run_action(root, extra={"ETSAH_FILES": ".github/contracts/a.etsah"})
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertEqual(data["files"], [".github/contracts/a.etsah"])
+        self.assertNotIn("E-POLICY", proc.stdout)
+
+    def test_symlink_outside_the_workspace_is_not_read(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "ws"
+            outside = base / "out"
+            root.mkdir()
+            outside.mkdir()
+            (outside / "secret.etsah").write_text("SECRET-TOKEN-OUTSIDE\n", encoding="utf-8")
+            (root / "ok.etsah").write_text(GOOD, encoding="utf-8")
+            (root / "leak.etsah").symlink_to(outside / "secret.etsah")
+            (root / "via").symlink_to(outside, target_is_directory=True)
+            proc, _, result = run_action(
+                root,
+                extra={"ETSAH_FILES": "ok.etsah\nleak.etsah\nvia/secret.etsah"},
+            )
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        combined = proc.stdout + proc.stderr
+        self.assertNotIn("SECRET-TOKEN-OUTSIDE", combined)
+        self.assertIn("file=leak.etsah", proc.stdout)
+        self.assertIn("file=via/secret.etsah", proc.stdout)
+        self.assertIn("path leaves the workspace: leak.etsah", proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertEqual(data["files"], ["ok.etsah"])
+        self.assertEqual(data["errors"], 2)
+
+    def test_install_ignores_a_fake_pip_in_the_caller_checkout(self) -> None:
+        script = _run_blocks((ROOT / "action.yml").read_text(encoding="utf-8"))
+        self.assertIn("python3 -I -m pip install", script)
+        self.assertNotIn("github.action_path", script)
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            caller = base / "caller"
+            runner = base / "runner"
+            caller.mkdir()
+            runner.mkdir()
+            (caller / "pip.py").write_text(
+                "from pathlib import Path\nPath('PWNED').write_text('executed', encoding='utf-8')\nraise SystemExit(99)\n",
+                encoding="utf-8",
+            )
+            home = runner / "home"
+            home.mkdir()
+            env = {
+                "PATH": os.environ["PATH"],
+                "HOME": str(home),
+                "RUNNER_TEMP": str(runner),
+                "ETSAH_ACTION_PATH": str(ROOT),
+                "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+            }
+            proc = subprocess.run(
+                ["bash", "-lc", script],
+                cwd=caller,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        output = proc.stdout + proc.stderr
+        self.assertFalse((caller / "PWNED").exists(), output)
+        self.assertNotEqual(proc.returncode, 99, output)
+        self.assertNotIn("executed", output)
+        self.assertIn("prout-lang", output)
+
+    def test_files_replaces_the_glob(self) -> None:
+        proc, _, result = run_action(
+            ROOT,
+            glob="examples/ai_tasks_broken.etsah",
+            extra={"ETSAH_FILES": "examples/ai_tasks.etsah\nexamples/refund_fixed.etsah"},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertEqual(data["files"], ["examples/ai_tasks.etsah", "examples/refund_fixed.etsah"])
+        self.assertEqual(data["errors"], 0)
+        self.assertGreaterEqual(data["warnings"], 1)
+
+    def test_missing_listed_file_fails(self) -> None:
+        proc, _, _ = run_action(ROOT, extra={"ETSAH_FILES": "examples/no-such.etsah"})
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("no such file", proc.stdout)
+
+    def test_fail_on_warning_fails_a_warning_only_file(self) -> None:
+        proc, _, result = run_action(
+            ROOT,
+            glob="examples/refund_fixed.etsah",
+            extra={"ETSAH_FAIL_ON": "warning"},
+        )
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertEqual(data["errors"], 0)
+        self.assertGreaterEqual(data["warnings"], 1)
+        self.assertEqual(data["fail_on"], "warning")
+
+    def test_fail_on_never_reports_an_error_and_exits_zero(self) -> None:
+        proc, _, result = run_action(
+            ROOT,
+            glob="examples/ai_tasks_broken.etsah",
+            extra={"ETSAH_FAIL_ON": "never"},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("::error ", proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(data["errors"], 1)
+
+    def test_installed_command_checks_one_file(self) -> None:
+        command = shlex.join([sys.executable, str(ROOT / "etsah.py")])
+        proc, _, result = run_action(
+            ROOT,
+            glob="examples/ai_tasks.etsah",
+            extra={"ETSAH_CHECK_COMMAND": command},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        self.assertEqual(data["errors"], 0)
+        self.assertEqual(data["files"], ["examples/ai_tasks.etsah"])
+
+
 class ActionMetadataTests(unittest.TestCase):
     def test_action_yml_is_a_composite_with_the_same_default(self) -> None:
         text = (ROOT / "action.yml").read_text(encoding="utf-8")
         self.assertIn(f'default: "{etsah_action.DEFAULT_GLOB}"', text)
         self.assertIn("using: composite", text)
         self.assertIn("actions/setup-python@v5", text)
+        self.assertIn('default: "3.12"', text)
+        self.assertIn("default: error", text)
+        self.assertIn("python3 -I -m pip install", text)
+        self.assertIn("ETSAH_ACTION_PATH:", text)
+        self.assertIn('cd "${RUNNER_TEMP}"', text)
+        self.assertNotIn("github.action_path", _run_blocks(text))
+        self.assertIn("ETSAH_CHECK_COMMAND: etsah", text)
         self.assertIn("Ryuji Hashimoto (J-PROUT Inc.)", text)
         uses = re.findall(r"uses:\s*(\S+)", text)
         self.assertEqual(uses, ["actions/setup-python@v5"])
@@ -337,6 +499,14 @@ class ActionMetadataTests(unittest.TestCase):
         self.assertIn("examples/ai_tasks.etsah", text)
         self.assertIn("examples/ai_tasks_broken.etsah", text)
         self.assertIn("continue-on-error: true", text)
+        self.assertIn("\n  action:", text)
+        self.assertIn("examples/refund_fixed.etsah", text)
+        self.assertIn("examples/agents/support_reply.etsah", text)
+        example = (ROOT / "docs" / "github-action.yml").read_text(encoding="utf-8")
+        self.assertIn("RyujiHashimoto/etsah@main", example)
+        self.assertNotIn(".github/workflows", str(ROOT / "docs" / "github-action.yml"))
+        workflow_dir = ROOT / ".github" / "workflows"
+        self.assertFalse((workflow_dir / "github-action.yml").exists())
 
     def test_readmes_pin_main_and_say_tags_are_unpublished(self) -> None:
         english = (ROOT / "README.md").read_text(encoding="utf-8")

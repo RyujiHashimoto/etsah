@@ -241,7 +241,7 @@ usage: etsah-mcp [mcp]
 
 ## プルリクエストの検査
 
-リポジトリ直下の composite action は、プルリクエストで変わった `.etsah` ファイルを検査し、診断を GitHub の注釈（`::error file=...,line=...::`）として出します。エラーがあるとジョブは失敗します。警告では失敗しません。Python の標準ライブラリだけで動きます。タグは未公開です。`@main` を指定してください。
+リポジトリ直下の composite action は `.etsah` ファイルを検査し、診断を GitHub の注釈（`::error file=...,line=...::`）として出します。Python を用意し、この action をランナーの一時ディレクトリへコピーしてから `python3 -I -m pip` でインストールし、`etsah check` を実行します。呼び出し元のチェックアウトに `pip` というモジュールがあっても、それは実行されません。インストールは呼び出し元のツリーに build ディレクトリを書きません。PyPI には出していません。タグは未公開です。`@main` を指定してください。写して使えるワークフローは [docs/github-action.yml](docs/github-action.yml) です。これは例であり、このリポジトリのワークフローではありません。
 
 ```yaml
 on:
@@ -253,9 +253,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: RyujiHashimoto/etsah@main
+        with:
+          python-version: "3.12"
+          fail-on: error
 ```
 
-`glob` で対象を変えられます。`scope` は `pull-request`（既定）または `all` です。プルリクエスト以外のイベントでは、既定の scope は一致したファイルをすべて検査します。`allow-net` と `deny-net` はカンマ区切りのホスト名で、チェッカーへ渡します。このリポジトリの CI は `uses: ./` で、合格する例と壊した例の両方を動かします。
+`fail-on: error` が既定で、`etsah check` と同じです。エラー、または読めない・解析できないファイルは、ジョブを失敗させます。警告では失敗しません。`fail-on: warning` は警告でも失敗します。`fail-on: never` は注釈を出して終了コード 0 です。
+
+`files` は改行区切りのパスです。書くと、そのファイルだけを検査し、`glob` は使いません。`files` が空のときの対象は `glob` で、既定は `**/*.{etsah,prout}` です。`scope` は `pull-request`（既定）または `all` で、`glob` に効きます。`files` で挙げたパスは、その通りに検査します。プルリクエスト以外のイベントでは、既定の scope は glob に一致したファイルをすべて検査します。`allow-net` と `deny-net` はカンマ区切りのホスト名で、チェッカーへ渡します。`python-version` の既定は `3.12` です。
+
+このリポジトリの `verify` ジョブは `uses: ./` で、合格する例と壊した例の両方を動かします。`action` ジョブは、このチェックアウトからパッケージを入れて `examples/ai_tasks.etsah`、`examples/refund_fixed.etsah`、`examples/agents/support_reply.etsah` を検査し、`examples/ai_tasks_broken.etsah` が失敗することも確認します。
 
 ## 承認前後をGUIで確かめる
 
@@ -380,7 +387,8 @@ Etsahの成長は、コードの行数ではなく、**次のAIが少ない手�
 ## リポジトリ構成
 
 ```
-action.yml               プルリクエスト検査の composite action
+action.yml               composite action。このチェックアウトを pip install して etsah check する
+docs/github-action.yml   他のリポジトリ向けの例（このリポジトリでは実行しない）
 scripts/etsah_action.py  その action が注釈を出すスクリプト
 etsah.py                 契約言語のパーサー・検証器・CLI
 etsah_api.py             check_source と check_file
