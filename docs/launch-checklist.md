@@ -7,11 +7,13 @@ Updated 2026-12-18 (JST). This page records what is done and what the owner stil
 | Item | Status |
 |---|---|
 | Distribution name | `etsah` in `pyproject.toml`; version `0.7.0` |
-| PyPI release workflow | `.github/workflows/publish.yml` uses PyPI Trusted Publishing; no token is stored |
+| PyPI | Published on 2026-12-18 (JST): <https://pypi.org/project/etsah/0.7.0/> |
+| PyPI release workflow | `.github/workflows/publish.yml` uses PyPI Trusted Publishing; no token is stored. Run 50306613209 uploaded the sdist and wheel |
+| PyPI install check | A fresh venv installed `etsah==0.7.0` from PyPI; `etsah check examples/refund_fixed.etsah` exited 0 with one warning |
 | GitHub Pages | Enabled from `/docs`; playground at <https://ryujihashimoto.github.io/etsah/playground/> |
 | Repository homepage | Set to the playground URL |
 | Topics | Added `ai-agents`, `ai-safety`, `compliance`, `contracts`, `guardrails`, `llm`, `mcp`, `python`, `static-analysis` |
-| Release | Tag `v0.7.0` and a draft GitHub Release are ready |
+| Release | Tag `v0.7.0`; GitHub Release `Etsah v0.7.0` published on 2026-12-18 (JST) and marked Latest |
 | Good first issues | #113–#117 are open with the `good first issue` label |
 | Discussions | Enabled; welcome post at <https://github.com/RyujiHashimoto/etsah/discussions/118> |
 | Private vulnerability reporting | Enabled |
@@ -19,18 +21,10 @@ Updated 2026-12-18 (JST). This page records what is done and what the owner stil
 
 ## Owner actions before announcing
 
-1. Add the PyPI pending publisher for project `etsah`, owner `RyujiHashimoto`, repository `etsah`, workflow `publish.yml`, environment `pypi`. The steps are in [publishing.md](publishing.md).
-2. Publish the draft GitHub Release `v0.7.0`. The `publish` workflow will build and upload the sdist and wheel.
-3. Verify the public install:
+1. Open the playground and run one check in a browser.
+2. Post the announcement. The install now works; use the draft below or the short version.
 
-   ```bash
-   python3 -m venv /tmp/etsah-pypi-test
-   /tmp/etsah-pypi-test/bin/pip install etsah==0.7.0
-   /tmp/etsah-pypi-test/bin/etsah --help
-   ```
-
-4. Open the playground and run one check in a browser.
-5. Post the announcement after the install works. Do not announce while `pip install etsah` still fails.
+The owner still controls the PyPI account, its 2FA, and the announcement. Release steps for the next version are in [publishing.md](publishing.md).
 
 ## Announcement draft
 
