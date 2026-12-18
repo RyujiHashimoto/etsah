@@ -4,13 +4,11 @@ Etsah is a local prototype: a contract checker and a pattern compiler. It does n
 
 ## Reporting
 
-Prefer a private report through GitHub:
+Use GitHub private vulnerability reporting:
 
 <https://github.com/RyujiHashimoto/etsah/security/advisories/new>
 
-The owner has to enable private vulnerability reporting before that page accepts reports. This repository's settings were not changed by the documentation pull request. Until private reporting is enabled, open a [GitHub Issue](https://github.com/RyujiHashimoto/etsah/issues) that names the component and the impact. Leave exploit detail, payloads, and proof-of-concept steps out of the public issue.
-
-`oss@j-prout.co.jp` is a placeholder for the owner to confirm. It is not a monitored security contact until the owner says so.
+Private reporting is enabled for this repository. Do not open a public issue with exploit detail, payloads, or proof-of-concept steps. If the private form is unavailable, open a public issue that names only the component and the impact, and ask the maintainer for a private channel.
 
 There is no bug bounty.
 

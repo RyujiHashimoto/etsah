@@ -1,8 +1,11 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Questions and ideas
+    url: https://github.com/RyujiHashimoto/etsah/discussions
+    about: Ask a usage question or propose an idea before opening a large pull request.
   - name: Contributing
     url: https://github.com/RyujiHashimoto/etsah/blob/main/CONTRIBUTING.md
-    about: How to run the tests and open a small pull request. Draft tasks that are not issues yet are in docs/contributor-issue-drafts.md.
+    about: How to run the tests and open a small pull request. Start with an issue labeled good first issue.
   - name: Security
     url: https://github.com/RyujiHashimoto/etsah/blob/main/SECURITY.md
-    about: Vulnerability reports. Use private GitHub reporting once the owner enables it. Do not paste exploit details into a public issue.
+    about: Vulnerability reports. Use GitHub private vulnerability reporting. Do not paste exploit details into a public issue.

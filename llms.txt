@@ -2,7 +2,7 @@
 
 > Etsah is a contract language (DSL) for AI agents: declare effects (read, write, net, spend, emit), budgets, and approval gates, then check the contract statically before anything runs. Author: Ryuji Hashimoto (J-PROUT Inc.). MIT license.
 
-Repository: https://github.com/RyujiHashimoto/etsah. Python 3.12 or 3.13, standard library only. The package is not on PyPI. From a clone, run `python3 etsah.py check` on `.etsah` files. `python3 -m unittest discover -s tests` is the test command.
+Repository: https://github.com/RyujiHashimoto/etsah. Python 3.12 or 3.13, standard library only. The package is published on PyPI as `etsah`. From a clone, run `python3 etsah.py check` on `.etsah` files. `python3 -m unittest discover -s tests` is the test command.
 
 Start with [AGENTS.md](AGENTS.md) if you will change the tree. Do not refactor the validator in `etsah.py`. Do not publish to PyPI, push a release tag, register names, or post announcements (including MCP registry listings) without approval from Ryuji Hashimoto (J-PROUT Inc.). AI contributors are welcome on the same terms as human contributors.
 
@@ -14,6 +14,9 @@ Start with [AGENTS.md](AGENTS.md) if you will change the tree. Do not refactor t
 - [SPEC.md](SPEC.md): Contract-language design (Japanese, the original). Syntax includes `type`, `op`, `flow`, `agent`, `task`, `gate`, and `policy`. If this file and the translation disagree, this file wins.
 - [SPEC.en.md](SPEC.en.md): English translation of `SPEC.md`.
 - [CONTRIBUTING.md](CONTRIBUTING.md): How to add a pattern manifest, review criteria, and versioning.
+- [GOVERNANCE.md](GOVERNANCE.md): Roles, reviewer access, and the decision process.
+- [ROADMAP.md](ROADMAP.md): Current priorities and non-goals.
+- [docs/publishing.md](docs/publishing.md): PyPI Trusted Publishing and release steps.
 - [docs/information-flow.md](docs/information-flow.md): Information-flow labels, sinks, and `declassify`.
 - [docs/diagnostics.md](docs/diagnostics.md): Diagnostic codes the contract checker and the pattern checker already emit.
 - [docs/ai_automation.md](docs/ai_automation.md): Design notes for `agent` / `task` / `gate` / `policy`. The checker is static. `etsah guard` counts `limit calls` and `limit spend`. Cron, the integer-yen budget counter, and an idempotency store are not implemented.
@@ -22,7 +25,7 @@ Start with [AGENTS.md](AGENTS.md) if you will change the tree. Do not refactor t
 - [docs/en/comparison.md](docs/en/comparison.md): How this differs from a Cedar or OPA policy plus a wrapper.
 - [docs/en/mcp.md](docs/en/mcp.md): MCP stdio server (`python3 etsah.py mcp`), guard (`python3 etsah.py guard`), signed one-time approvals (`python3 etsah.py approve`), and the call/spend ledger.
 - [docs/mcp.ja.md](docs/mcp.ja.md): Japanese version of the MCP guide.
-- [docs/playground/index.html](docs/playground/index.html): Static browser checker. The repository does not enable GitHub Pages by itself.
+- [docs/playground/index.html](docs/playground/index.html): Static browser checker, published at https://ryujihashimoto.github.io/etsah/playground/.
 - [SECURITY.md](SECURITY.md): How to report a vulnerability.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): Contributor Covenant 2.1.
 

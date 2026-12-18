@@ -1,79 +1,17 @@
-# Contributor issue drafts
+# Contributor issue drafts (historical)
 
-These are drafts only. They are not GitHub issues, and this file does not add labels. Open items were rechecked against `main` at `8c4c830`. Sample data in a patch must stay fictional. The author line on new documents is Ryuji Hashimoto (J-PROUT Inc.).
+This file is no longer the source of open tasks. The open `good first issue` list is:
 
-## Done on main
+<https://github.com/RyujiHashimoto/etsah/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22>
 
-- Describe `etsah ast`, `etsah import`, and `etsah mcp` in `--help`. Done in PR #87 (`04a0912`). `tests/test_cli_help.py` asserts the file and stdin phrases. `cmp -s etsah.py docs/playground/runtime/etsah.py` matches.
-- Describe `etsahc` `build`, `find`, `add`, `index`, and `bench` flags. Done in PR #87. The same test asserts those help strings.
-- Reject a comma in `etsah guard --allow-net` and `--deny-net`. Done in PR #85. `etsah.py` rejects the comma with exit 2 before the upstream process starts. `tests/test_guard.py` covers it.
-- `etsah-mcp guard` and the MCP `allow_net` / `deny_net` lists reject a comma too. Done in PR #86 (`8c4c830`).
-- Fail tests when the playground runtime copies drift. Already on `main`: `tests/test_playground.py` compares each file in `docs/playground/runtime/` with the root source, and the sample files with `examples/agents/`.
+The five candidates that were previously listed here are now open issues:
 
-## 5. Say Python 3.13 in the English agent quickstart
+- #113 — Translate `patterns/PATTERNS.md` into `patterns/PATTERNS.en.md`
+- #114 — Translate `patterns/registry/README.md` into `README.en.md`
+- #115 — Translate `docs/information-flow.md` into `docs/information-flow.en.md`
+- #116 — Add `examples/hello.etsah` with English docs and a unittest
+- #117 — Translate `docs/diagnostics.md` into `docs/diagnostics.ja.md`
 
-**Title:** Mention Python 3.13 in the English agent quickstart
+The older #5–#8 drafts were completed or superseded. Do not reopen them as new issues.
 
-**Body:**
-
-`docs/en/agents-quickstart.md` says "Python 3.12 is enough." That is still true, and CI also runs `verify` on 3.13 (`requires-python` is `>=3.12`). Say 3.12 or 3.13, and that there is nothing to install from PyPI. Do not claim GitHub Pages is enabled.
-
-**Files:** `docs/en/agents-quickstart.md`
-
-**Done when:** the opening paragraph names 3.12 and 3.13. The commands in the page still refer to files that exist. No checker change.
-
-**Labels:** `good first issue`, `documentation`
-
-## 6. Say Python 3.13 in the Qiita draft
-
-**Title:** Mention Python 3.13 in the launch-checklist Qiita draft
-
-**Body:**
-
-`docs/launch-checklist.md` section 7, the Qiita draft, says "動かし方。Python 3.12。追加のパッケージはありません。" The Zenn draft in the same file already says 3.12 and 3.13. Make the Qiita sentence match. Do not post the draft anywhere.
-
-**Files:** `docs/launch-checklist.md`
-
-**Done when:** the Qiita "動かし方" sentence names 3.12 and 3.13 and still says there is no extra package. The rest of the draft stays.
-
-**Labels:** `good first issue`, `documentation`
-
-## 7. Say Python 3.13 in `llms.txt`
-
-**Title:** Mention Python 3.13 in llms.txt
-
-**Body:**
-
-`llms.txt` says "Python 3.12, standard library only." CI runs 3.12 and 3.13, and `pyproject.toml` allows `>=3.12`. Say both versions. Keep the sentence that the package is not on PyPI.
-
-**Files:** `llms.txt`
-
-**Done when:** the repository paragraph names 3.12 and 3.13 and still says the package is not on PyPI. No other policy in the file changes.
-
-**Labels:** `good first issue`, `documentation`
-
-## 8. Say on the playground page that Pages is not enabled
-
-**Title:** Say the playground page is a local file
-
-**Body:**
-
-`docs/playground/index.html` sets `canonical` and `og:url` to `https://ryujihashimoto.github.io/etsah/playground/`. That URL returns 404. The repository does not enable GitHub Pages. The page itself runs from a clone. The visible header does not say that. Add one sentence in the header: open this file from a clone; GitHub Pages is not enabled. Do not change Pages settings, and do not remove the canonical URL.
-
-**Files:** `docs/playground/index.html`
-
-**Done when:** the header text says the page is used from a clone and that GitHub Pages is not enabled. The checker in `docs/playground/runtime/` is unchanged.
-
-**Labels:** `good first issue`, `documentation`
-
-## Topics
-
-Current topics on the repository: `agents`, `ai`, `code-generation`, `dsl`, `patterns`, `programming-language`.
-
-Keep those. Consider adding only names that match what the tree does:
-
-- `static-analysis` — `etsah check` accepts or rejects a contract before a run. It is not a theorem prover, so do not add `formal-verification`.
-- `mcp` — `etsah mcp`, `etsah guard`, and `etsah approve` are in the tree.
-- `python` — the checker is Python 3.12 or 3.13 and the standard library.
-
-Do not add a topic that says the package is on PyPI, that GitHub Pages is enabled, or that this repository is listed in an MCP registry. This file does not change topics.
+If you want to work on something that is not listed, open a Discussion in the Ideas category before writing a large patch.

@@ -460,12 +460,14 @@ Alpha, v0.7.0. Published on PyPI as `etsah`. `build` emits a report, a demo, a m
 | [docs/staffing.md](docs/staffing.md) | English summary, then Japanese | Staffing example |
 | [patterns/PATTERNS.md](patterns/PATTERNS.md) | Japanese | Pattern language |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | English, short Japanese section | Patterns, review, tests |
+| [GOVERNANCE.md](GOVERNANCE.md) | English | Roles, review access, and decision process |
+| [ROADMAP.md](ROADMAP.md) | English | Current priorities and non-goals |
 | [SECURITY.md](SECURITY.md) | English | How to report a vulnerability |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | English | Contributor Covenant 2.1 |
 | [CHANGELOG.md](CHANGELOG.md) | English | Release notes and unreleased changes |
 | [docs/releases/v0.7.0.md](docs/releases/v0.7.0.md) | English | v0.7.0 release notes |
 | [docs/publishing.md](docs/publishing.md) | English | PyPI Trusted Publishing and release steps |
-| [docs/launch-checklist.md](docs/launch-checklist.md) | Japanese | Owner decisions before a public launch |
+| [docs/launch-checklist.md](docs/launch-checklist.md) | English | Launch status, owner actions, and announcement drafts |
 
 ## Repository
 
