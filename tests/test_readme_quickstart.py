@@ -49,7 +49,7 @@ class ReadmeQuickstartTests(unittest.TestCase):
                 self.assertTrue((ROOT / path).exists(), f"{name} link {target}")
             self.assertIn(".venv/bin/python -m pip install .", body)
             self.assertNotIn("pip install etsah", body)
-            self.assertIn(f"prout-lang-{version}", body)
+            self.assertIn(f"etsah-{version}", body)
             self.assertIn("examples/refund_fixed.etsah", body)
             self.assertIn("examples/agents/support_reply.etsah", body)
             self.assertIn("check --json", body)

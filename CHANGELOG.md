@@ -1,6 +1,18 @@
 # Changelog
 
-This project follows [Keep a Changelog](https://keepachangelog.com/). Git tags `v0.1.0` through `v0.6.0` exist, and each has a GitHub Release. The entries below remain under [Unreleased] and are not split by tag.
+This project follows [Keep a Changelog](https://keepachangelog.com/). Git tags `v0.1.0` through `v0.6.0` exist, and each has a GitHub Release. `v0.7.0` is the first Etsah-named release and the first PyPI release of the `etsah` package. The entries below `v0.7.0` remain under [Unreleased] and are not split by tag.
+
+## [0.7.0] - 2026-12-18
+
+### Changed
+
+- The distribution name is `etsah` (previously `prout-lang`), and the version is `0.7.0`. The commands are `etsah`, `etsahc`, and `etsah-mcp`; the `prout` commands remain as compatibility aliases for one minor version.
+- The package is published on PyPI as `etsah`, so `pipx install etsah` and `uvx etsah` work without a checkout.
+- `.github/workflows/publish.yml` publishes a GitHub Release with PyPI Trusted Publishing. No PyPI token is stored in the repository.
+- GitHub Pages serves the static playground from `/docs` at <https://ryujihashimoto.github.io/etsah/playground/>.
+- The README install path, status, and documentation table now describe the published package and the public playground.
+
+See [docs/releases/v0.7.0.md](docs/releases/v0.7.0.md) for the release summary and known limits.
 
 ## [Unreleased]
 

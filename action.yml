@@ -100,3 +100,7 @@ runs:
         ETSAH_DENY_NET: ${{ inputs.deny-net }}
         ETSAH_CHECK_COMMAND: etsah
       run: python3 "${ETSAH_ACTION_PATH}/scripts/etsah_action.py"
+
+branding:
+  icon: shield
+  color: green

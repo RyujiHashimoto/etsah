@@ -29,9 +29,10 @@ Out of scope: applications people build with Etsah, third-party services named i
 
 ## Supported versions
 
-Tags `v0.1.0` through `v0.6.0` exist, and each has a GitHub Release. Security fixes apply to the `main` branch.
+Tags `v0.1.0` through `v0.7.0` exist, and each has a GitHub Release. Security fixes apply to the `main` branch.
 
 | Version | Status |
 |---|---|
-| `main` | Prototype. Reports welcome |
-| `v0.1.0` through `v0.6.0` | Tagged |
+| `main` | Alpha. Reports welcome |
+| `v0.7.0` | Current release |
+| `v0.1.0` through `v0.6.0` | Previous releases |

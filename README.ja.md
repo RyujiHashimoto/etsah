@@ -33,7 +33,14 @@ AIが開発するなら、人間が作った言語の制約から自由になれ
 
 ## 動かす
 
-Python 3.12 または 3.13 と標準ライブラリで動きます。CI の verify もこの二つです。追加の実行時パッケージはありません。PyPI には公開していないので、クローンをインストールします。GitHub Pages はこのリポジトリでは有効にしていません。
+Python 3.12 または 3.13 と標準ライブラリで動きます。CI の verify もこの二つです。追加の実行時パッケージはありません。PyPI では `etsah` として公開しています。
+
+```bash
+pipx install etsah
+etsah --help
+```
+
+`uvx etsah` でも同じ検査を実行できます。以下の例は、サンプルとテストを手元に置くため、クローンをインストールします。
 
 ```bash
 git clone https://github.com/RyujiHashimoto/etsah.git
@@ -47,7 +54,7 @@ Debian と Ubuntu では、`python3 -m venv` に対応する `python3.12-venv` �
 インストールすると `etsah`、`etsahc`、`etsah-mcp` がその環境に入ります。Windows と書いてある箇所以外は、Linux と macOS のパスです。クローンのディレクトリで実行してください。初回のインストールは次の行で終わります。
 
 ```text
-Successfully installed prout-lang-0.1.0
+Successfully installed etsah-0.7.0
 ```
 
 `pip install .` は、ビルド用の setuptools を一時環境へ取得することがあります。インストール後のプログラムに、第三者の依存はありません。
@@ -241,7 +248,7 @@ usage: etsah-mcp [mcp]
 
 ## プルリクエストの検査
 
-リポジトリ直下の composite action は `.etsah` ファイルを検査し、診断を GitHub の注釈（`::error file=...,line=...::`）として出します。Python を用意し、この action をランナーの一時ディレクトリへコピーしてから `python3 -I -m pip` でインストールし、`etsah check` を実行します。呼び出し元のチェックアウトに `pip` というモジュールがあっても、それは実行されません。インストールは呼び出し元のツリーに build ディレクトリを書きません。PyPI には出していません。タグは未公開です。`@main` を指定してください。写して使えるワークフローは [docs/github-action.yml](docs/github-action.yml) です。これは例であり、このリポジトリのワークフローではありません。
+リポジトリ直下の composite action は `.etsah` ファイルを検査し、診断を GitHub の注釈（`::error file=...,line=...::`）として出します。Python を用意し、この action をランナーの一時ディレクトリへコピーしてから `python3 -I -m pip` でインストールし、`etsah check` を実行します。呼び出し元のチェックアウトに `pip` というモジュールがあっても、それは実行されません。インストールは呼び出し元のツリーに build ディレクトリを書きません。パッケージは PyPI で `etsah` として公開しています。action は Marketplace には未登録です。`@main` またはリリースタグを指定してください。写して使えるワークフローは [docs/github-action.yml](docs/github-action.yml) です。これは例であり、このリポジトリのワークフローではありません。
 
 ```yaml
 on:
