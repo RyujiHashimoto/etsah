@@ -1,0 +1,143 @@
+{
+  "name": "invoice_payment",
+  "version": "0.1.0",
+  "intent": "請求書の承認、支払指示、支払結果の記録を契約にし、支払ネットワークと監査には internal だけを流す",
+  "tags": [
+    "invoice",
+    "payment",
+    "bank",
+    "finance",
+    "approval",
+    "請求書",
+    "支払",
+    "銀行",
+    "承認",
+    "買掛"
+  ],
+  "slots": {
+    "entity": {
+      "type": "entity",
+      "required": true,
+      "desc": "請求書エンティティ"
+    },
+    "payment": {
+      "type": "entity",
+      "required": true,
+      "desc": "支払エンティティ。省略すると支払の流れが監査できない"
+    },
+    "requester": {
+      "type": "role",
+      "required": true,
+      "desc": "請求書を起票するロール"
+    },
+    "approver": {
+      "type": "role",
+      "required": true,
+      "desc": "承認者のロール。* は不可"
+    },
+    "payer": {
+      "type": "role",
+      "required": true,
+      "desc": "支払を実行するロール。承認者との分離は実行時統制"
+    },
+    "network": {
+      "type": "string",
+      "required": true,
+      "desc": "支払ネットワーク。例: bank"
+    },
+    "max_amount": {
+      "type": "rate",
+      "required": false,
+      "desc": "設定値。現状は宣言のみで、金額との比較はしない。法的上限ではない"
+    },
+    "on_paid": {
+      "type": "hook",
+      "required": false,
+      "desc": "支払後の処理。消込は別パターン"
+    }
+  },
+  "requires_fields": {
+    "amount": "Money",
+    "status": "String",
+    "due_date": "Date"
+  },
+  "bound_roles": ["requester", "approver", "payer"],
+  "effects": [
+    "read(invoices)",
+    "read(payments)",
+    "write(invoices)",
+    "write(payments)",
+    "net(network)",
+    "spend(network)",
+    "notify(approver)",
+    "notify(requester)",
+    "emit(audit)"
+  ],
+  "data_policy": {
+    "labels": ["pii", "internal"],
+    "sources": {
+      "entity": ["pii", "internal"],
+      "payment": ["internal"]
+    },
+    "sinks": {
+      "write(invoices)": {"accepts": ["pii", "internal"]},
+      "write(payments)": {"accepts": ["internal"]},
+      "net(network)": {"accepts": ["internal"]},
+      "spend(network)": {"accepts": ["internal"]},
+      "notify(approver)": {"accepts": ["pii", "internal"]},
+      "notify(requester)": {"accepts": ["pii", "internal"]},
+      "emit(audit)": {"accepts": ["internal"]}
+    },
+    "rejects": {
+      "net(*)": ["pii"]
+    }
+  },
+  "states": [
+    "draft",
+    "submitted",
+    "approved",
+    "returned",
+    "rejected",
+    "scheduled",
+    "paid",
+    "failed",
+    "cancelled",
+    "reconciled"
+  ],
+  "transitions": [
+    {"from": "draft", "on": "submit", "to": "submitted", "effect": "notify(approver)"},
+    {"from": "submitted", "on": "approve", "to": "approved", "effect": "emit(audit)"},
+    {"from": "submitted", "on": "return", "to": "returned", "effect": "notify(requester)"},
+    {"from": "submitted", "on": "reject", "to": "rejected", "effect": "notify(requester)"},
+    {"from": "returned", "on": "resubmit", "to": "submitted", "effect": "notify(approver)"},
+    {"from": "approved", "on": "schedule", "to": "scheduled", "effect": "write(payments)"},
+    {"from": "scheduled", "on": "pay", "to": "paid", "effect": "net(network)"},
+    {"from": "scheduled", "on": "fail", "to": "failed", "effect": "notify(requester)"},
+    {"from": "scheduled", "on": "cancel", "to": "cancelled", "effect": "notify(requester)"},
+    {"from": "failed", "on": "retry", "to": "scheduled", "effect": "write(payments)"},
+    {"from": "paid", "on": "reconcile", "to": "reconciled", "effect": "emit(audit)"}
+  ],
+  "artifacts": [
+    {"path": "db/schema.sql#invoices", "kind": "SQL", "lines": 24, "desc": "invoices, payments, payment_events, audit_log"},
+    {"path": "api/invoices/route.ts", "kind": "API", "lines": 85, "desc": "請求書の作成・一覧"},
+    {"path": "api/invoices/[id]/route.ts", "kind": "API", "lines": 75, "desc": "承認・差し戻し・却下"},
+    {"path": "api/payments/route.ts", "kind": "API", "lines": 80, "desc": "支払の予約・実行"},
+    {"path": "app/(finance)/invoices/[id]/review.tsx", "kind": "UI", "lines": 95, "desc": "請求書の承認画面"},
+    {"path": "app/(finance)/payments/page.tsx", "kind": "UI", "lines": 80, "desc": "支払一覧と実行"},
+    {"path": "lib/invoice-payments.ts", "kind": "TS", "lines": 90, "desc": "状態遷移、支払、監査"},
+    {"path": "tests/invoice-payments.test.ts", "kind": "TEST", "lines": 95, "desc": "承認・支払・監査のテスト"}
+  ],
+  "examples": ["examples/invoice_payment_policy.etsah"],
+  "notes": [
+    "銀行振込の実行、着金消込、会計仕訳、税区分はこのパターンに含めない。",
+    "承認者と支払実行者の同一人物検査は実行時統制。契約層ではロールの分離だけを宣言する。",
+    "max_amount は設定値であり、税法・会社規程の上限を言語に埋め込まない。金額との比較は実行時統制に委ねる。",
+    "idempotency_key は実行時の二重支払い防止に使う。契約層では一意性を検査しない。"
+  ],
+  "provenance": {
+    "author": "橋元 龍二",
+    "date": "2026-12-19",
+    "extracted_from": ["invoice", "approval", "refund"],
+    "note": "請求書払いの契約層。銀行実行と会計処理は別。"
+  }
+}

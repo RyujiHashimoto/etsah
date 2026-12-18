@@ -1,6 +1,6 @@
 # expense_claim / contract_review 契約パターン設計案
 
-- 状態: 設計案（未実装）
+- 状態: 実装済み（`expense_claim` / `contract_review`）
 - 日付: 2026-12-17
 - 対象: Etsah のパターン層、`data_policy`、`security.json`
 - 関連: [domain-coverage.md](../domain-coverage.md)、[PATTERNS.md](../../patterns/PATTERNS.md)、[information-flow.md](../information-flow.md)
@@ -69,7 +69,7 @@
 
 ### 2.5 設計スケッチの検証結果
 
-この設計案の `.etsah` 例と registry 案は、一時的な registry に置いて `python3 etsahc.py build` で検証した（設計ブランチでの試作。main には未実装）。
+この設計案の `.etsah` 例と registry は main に実装され、`python3 etsahc.py build` とテストで検証している。
 
 | パターン | `complete` | `guarantees` | `unresolved` |
 |---|---|---|---|
@@ -139,7 +139,7 @@ emit(audit)
 
 `read(expenses)` は経費の取得、`write(expenses)` は申請・状態更新、`notify(approver)` は承認依頼、`notify(applicant)` は差し戻し・却下の通知、`emit(audit)` は承認・精算の監査である。
 
-`net(bank)` と `spend` はこのパターンに含めない。振込を追加する場合は、`invoice_payment` または `approval_gate` と組み合わせ、`net(bank)` の sink を `internal` だけにする。
+`net(bank)` と `spend` はこのパターンに含めない。振込を追加する場合は、`invoice_payment` または `approval_gate` と組み合わせ、`net(bank)` の sink を `internal` だけにする。`invoice_payment` が持つのは支払の契約層であり、銀行 API の実行は含まない。
 
 ### 3.5 状態遷移
 
@@ -152,7 +152,7 @@ emit(audit)
 | `returned` | `resubmit` | `submitted` | `notify(approver)` |
 | `approved` | `reimburse` | `reimbursed` | `emit(audit)` |
 
-`reimbursed` は「精算依頼を記録した」状態であり、銀行振込の完了を意味しない。振込の実行は `invoice_payment` の責務とする。
+`reimbursed` は「精算依頼を記録した」状態であり、銀行振込の完了を意味しない。支払の契約層は `invoice_payment` が持ち、銀行 API の実行と着金消込は実行時統制に委ねる。
 
 ### 3.6 `data_policy`
 

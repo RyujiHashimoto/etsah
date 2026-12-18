@@ -151,6 +151,7 @@ class TestSlots(unittest.TestCase):
             "approval": {"entity", "approver"},
             "expense_claim": {"entity", "applicant", "approver"},
             "contract_review": {"entity", "review", "reviewer", "owner"},
+            "invoice_payment": {"entity", "payment", "requester", "approver", "payer", "network"},
             "scene": {"title", "body"},
             "activity_log": {"entity", "events"},
             "archive": {"entity", "timestamp"},
