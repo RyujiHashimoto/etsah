@@ -1,0 +1,112 @@
+{
+  "name": "expense_claim",
+  "version": "0.1.0",
+  "intent": "経費の申請、承認、差し戻し、承認後の精算依頼を契約にし、監査には internal だけを流す",
+  "tags": [
+    "expense",
+    "finance",
+    "approval",
+    "audit",
+    "経費",
+    "精算",
+    "承認",
+    "監査"
+  ],
+  "slots": {
+    "entity": {
+      "type": "entity",
+      "required": true,
+      "desc": "経費申請エンティティ"
+    },
+    "applicant": {
+      "type": "role",
+      "required": true,
+      "desc": "申請者のロール"
+    },
+    "approver": {
+      "type": "role",
+      "required": true,
+      "desc": "承認者のロール。* は不可"
+    },
+    "max_amount": {
+      "type": "rate",
+      "required": false,
+      "desc": "警告に使う設定値。法的上限ではない"
+    },
+    "receipt_required": {
+      "type": "enum",
+      "values": ["yes", "no"],
+      "required": false,
+      "default": "yes",
+      "desc": "領収書の添付を要求するか。ファイルの実在検査ではない"
+    },
+    "on_approved": {
+      "type": "hook",
+      "required": false,
+      "desc": "承認後の処理。振込は別パターン"
+    }
+  },
+  "requires_fields": {
+    "amount": "Money",
+    "status": "String",
+    "receipt_url": "String"
+  },
+  "bound_roles": ["applicant", "approver"],
+  "effects": [
+    "read(expenses)",
+    "write(expenses)",
+    "notify(approver)",
+    "notify(applicant)",
+    "emit(audit)"
+  ],
+  "data_policy": {
+    "labels": ["pii", "internal"],
+    "sources": {
+      "entity": ["pii", "internal"]
+    },
+    "sinks": {
+      "write(expenses)": {"accepts": ["pii", "internal"]},
+      "notify(approver)": {"accepts": ["pii", "internal"]},
+      "notify(applicant)": {"accepts": ["pii", "internal"]},
+      "emit(audit)": {"accepts": ["internal"]}
+    },
+    "rejects": {}
+  },
+  "states": [
+    "draft",
+    "submitted",
+    "approved",
+    "returned",
+    "rejected",
+    "reimbursed"
+  ],
+  "transitions": [
+    {"from": "draft", "on": "submit", "to": "submitted", "effect": "notify(approver)"},
+    {"from": "submitted", "on": "approve", "to": "approved", "effect": "emit(audit)"},
+    {"from": "submitted", "on": "return", "to": "returned", "effect": "notify(applicant)"},
+    {"from": "submitted", "on": "reject", "to": "rejected", "effect": "notify(applicant)"},
+    {"from": "returned", "on": "resubmit", "to": "submitted", "effect": "notify(approver)"},
+    {"from": "approved", "on": "reimburse", "to": "reimbursed", "effect": "emit(audit)"}
+  ],
+  "artifacts": [
+    {"path": "db/schema.sql#expenses", "kind": "SQL", "lines": 20, "desc": "expenses, expense_events, audit_log"},
+    {"path": "api/expenses/route.ts", "kind": "API", "lines": 80, "desc": "経費の作成・一覧"},
+    {"path": "api/expenses/[id]/route.ts", "kind": "API", "lines": 70, "desc": "承認・差し戻し・却下・精算依頼"},
+    {"path": "app/(employee)/expenses/page.tsx", "kind": "UI", "lines": 90, "desc": "申請画面"},
+    {"path": "app/(finance)/expenses/[id]/review.tsx", "kind": "UI", "lines": 70, "desc": "承認・差し戻し画面"},
+    {"path": "lib/expenses.ts", "kind": "TS", "lines": 80, "desc": "状態遷移、承認、監査"},
+    {"path": "tests/expenses.test.ts", "kind": "TEST", "lines": 80, "desc": "申請・承認・監査のテスト"}
+  ],
+  "examples": ["examples/expense_claim_policy.etsah"],
+  "notes": [
+    "承認者と申請者の同一人物検査は実行時統制。契約層ではロールの分離だけを宣言する。",
+    "max_amount は設定値であり、税法・会社規程の上限を言語に埋め込まない。",
+    "reimbursed は精算依頼の記録であり、銀行振込の完了ではない。"
+  ],
+  "provenance": {
+    "author": "橋元 龍二",
+    "date": "2026-12-17",
+    "extracted_from": ["expense", "approval"],
+    "note": "経費精算の契約層。会計処理と振込は別パターン。"
+  }
+}

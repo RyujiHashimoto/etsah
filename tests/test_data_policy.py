@@ -1131,6 +1131,7 @@ class TestSecurityJson(unittest.TestCase):
             "upload",
             "dispatch_contract",
             "overtime_agreement",
+            "expense_claim",
         ):
             self.assertIsNotNone(registry[name].data_policy, name)
             self.assertEqual(validate_manifest(registry[name]), [], name)
@@ -1185,6 +1186,90 @@ class TestSecurityJson(unittest.TestCase):
         errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
         self.assertTrue(
             any("requires ['internal'] at net(stripe)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_expense_claim_policy_keeps_pii_out_of_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            code = _quiet(
+                etsahc.cmd_build,
+                argparse.Namespace(
+                    file=str(PATTERNS / "examples" / "expense_claim_policy.etsah"),
+                    registry=str(DEFAULT_REGISTRY),
+                    out=str(out),
+                ),
+            )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertTrue(security["complete"])
+            self.assertEqual(
+                security["flows"][0]["sinks"],
+                [
+                    "write(expenses)",
+                    "notify(finance_manager)",
+                    "notify(employee)",
+                    "emit(audit)",
+                ],
+            )
+            self.assertEqual(security["sinks"]["emit(audit)"]["accepts"], ["internal"])
+            self.assertIn("no pii to emit(audit)", security["guarantees"])
+
+    def test_expense_claim_policy_requires_internal_at_the_audit_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app expense_claim_leak
+                  stack nextjs, postgres
+                  entity Employee
+                    id: Id
+                    name: String @pii
+                  entity ExpenseClaim
+                    id: Id
+                    applicant: Employee
+                    amount: Money @internal
+                    status: String
+                    receipt_url: String @pii
+                  policy
+                    labels pii, internal
+                    sink write(expenses) accepts pii, internal
+                    sink notify(finance_manager) accepts pii, internal
+                    sink notify(employee) accepts pii, internal
+                    sink emit(audit) accepts pii
+                  pattern expense_claim ExpenseClaim
+                    entity: ExpenseClaim
+                    applicant: employee
+                    approver: finance_manager
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires ['internal'] at emit(audit)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_expense_claim_requires_a_concrete_approver(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app expense_claim_bad_role
+                  stack nextjs, postgres
+                  entity ExpenseClaim
+                    id: Id
+                    amount: Money
+                    status: String
+                    receipt_url: String
+                  pattern expense_claim ExpenseClaim
+                    entity: ExpenseClaim
+                    applicant: employee
+                    approver: *
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("must name a concrete role" in error.message for error in errors),
             errors,
         )
 

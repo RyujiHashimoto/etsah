@@ -149,6 +149,7 @@ class TestSlots(unittest.TestCase):
             "notify": {"channel"},
             "upload": {"entity", "field"},
             "approval": {"entity", "approver"},
+            "expense_claim": {"entity", "applicant", "approver"},
             "scene": {"title", "body"},
             "activity_log": {"entity", "events"},
             "archive": {"entity", "timestamp"},

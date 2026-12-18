@@ -1,0 +1,39 @@
+# 経費精算（情報フロー）: 申請者・領収書の PII は保存と承認者・本人への通知まで。
+# 監査ログには internal だけを流す。振込と仕訳はこのパターンに含めない。
+app expense_claim_flow
+  stack nextjs, postgres
+  freedom guided
+
+  entity Employee
+    id: Id
+    name: String @pii
+    email: String @pii
+    department: String @internal
+
+  entity ExpenseClaim
+    id: Id
+    applicant: Employee
+    amount: Money @internal
+    currency: String @internal
+    category: String @internal
+    expense_date: Date @internal
+    merchant: String @internal
+    receipt_url: String @pii
+    note: String @pii
+    status: String @internal
+    submitted_at: Date @internal
+    approved_at: Date @internal
+
+  policy
+    labels pii, internal
+    sink write(expenses) accepts pii, internal
+    sink notify(finance_manager) accepts pii, internal
+    sink notify(employee) accepts pii, internal
+    sink emit(audit) accepts internal
+
+  pattern expense_claim ExpenseClaim
+    entity: ExpenseClaim
+    applicant: employee
+    approver: finance_manager
+    max_amount: 100000
+    receipt_required: yes
