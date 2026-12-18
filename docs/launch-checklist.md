@@ -22,49 +22,13 @@ Updated 2026-12-18 (JST). This page records what is done and what the owner stil
 ## Owner actions before announcing
 
 1. Open the playground and run one check in a browser.
-2. Post the announcement. The install now works; use the draft below or the short version.
+2. Post the announcement. The install now works; use the copy in [announcement-v0.7.0.md](announcement-v0.7.0.md).
 
 The owner still controls the PyPI account, its 2FA, and the announcement. Release steps for the next version are in [publishing.md](publishing.md).
 
-## Announcement draft
+## Announcement copy
 
-### Show HN
-
-Title:
-
-```text
-Show HN: Etsah – contracts that catch unsafe AI-agent actions before they run
-```
-
-Text:
-
-```text
-Etsah is a contract language for AI agents. The agent declares effects (read, write, net, spend, emit) and approval gates. A separate checker rejects a flow whose effects do not match the operations it calls, a network target outside the allow list, or a precondition it can disprove. A passing check prints a canonical AST hash. Humans read a generated summary and a GUI, not only the source.
-
-Try it without a checkout:
-
-  pipx install etsah
-  etsah --help
-
-The repository has examples you can check, including a refund and a support reply. The browser playground is at https://ryujihashimoto.github.io/etsah/playground/.
-
-The checker is static. It does not run cron, store remaining budget, or store idempotency keys. The pattern compiler emits reports, demos, and manifests, not API or database source. Line counts from the pattern compiler are estimates.
-
-Etsah does not replace Python, Rust, or SQL. impl stays in the host language. The contract records what that code may do.
-
-MIT. Ryuji Hashimoto (J-PROUT Inc.)
-https://github.com/RyujiHashimoto/etsah
-```
-
-### Short post
-
-```text
-Etsah v0.7.0 is on PyPI: a contract language for AI agents. Declare effects and approvals; a separate checker catches unsafe automations before they run. Python 3.12/3.13, standard library only, MIT.
-
-pipx install etsah
-https://github.com/RyujiHashimoto/etsah
-https://ryujihashimoto.github.io/etsah/playground/
-```
+Ready-to-post copy for Hacker News, X, LinkedIn, and Reddit is in [announcement-v0.7.0.md](announcement-v0.7.0.md). It includes titles, a posting order, and a claims checklist. Post from the owner's account.
 
 ## What not to claim
 
