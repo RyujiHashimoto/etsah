@@ -1,0 +1,55 @@
+# 経費の承認。架空の中小企業「みどり商会」の経費精算の例。
+# 経費の支払い（spend(expenses)）は支払いの効果なので、人の承認ゲートを通らないと止まる。
+# 承認者は経理担当（accounting）というロールで、個人名は書かない。
+# 予算 1回 50000 円・期間 200000 円、1日の支払い上限 50000.00 円は、この例が置いた架空の値。
+# 自社の金額区分や承認者は、各社の規程に合わせて書き換える。
+# 会社名、金額はすべて架空である。チェッカーはソースを読むだけで、支払いはしない。
+#   python3 etsah.py check examples/ja/expense_approval.etsah
+
+type Id
+type Expense {
+  amount: Decimal
+}
+
+op expenses.read(expense_id: Id) -> Expense
+  doc "経費申請を一件読む"
+  eff read(expenses)
+  impl native
+
+op expenses.pay(expense: Expense) -> Bool
+  doc "承認された経費を支払う"
+  eff spend(expenses)
+  spend from expense.amount currency JPY
+  impl native
+
+policy
+  payment spend(expenses)
+
+agent expense_desk
+  doc "経理担当の承認後だけ経費を支払う"
+  allow read(expenses), spend(expenses)
+  budget run 50000 period 200000
+  limit net 0 hour
+  limit emit 0 hour
+  limit spend 200000.00 JPY period month
+  audit ast_hash
+
+gate approve_expense
+  doc "経理担当が経費を承認してから支払う"
+  approver accounting
+  before spend(expenses)
+  on_approved expenses.pay
+
+task settle_expense(expense_id: Id) -> Bool
+  agent expense_desk
+  doc "みどり商会（架空）の経費申請を読み、承認後に支払う"
+  trigger record Expense
+  eff read(expenses), spend(expenses)
+  gate approve_expense
+  budget run 50000 period 200000
+  limit spend 50000.00 JPY period day
+  key expense_id
+  retry 0 escalate accounting
+  let expense = expenses.read(expense_id)
+  let paid = expenses.pay(expense)
+  return paid

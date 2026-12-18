@@ -1,0 +1,48 @@
+# 契約の承認者。架空の中小企業「みどり商会」が、取引先との業務委託契約を結ぶ例。
+# 契約記録への書き込み（write(contracts)）は契約の変更なので、人の承認ゲートを通らないと止まる。
+# 承認者は代表者（representative）というロールで、個人名は書かない。
+# 誰を承認者にするか、いくら以上を代表者にするかは、各社の規程に合わせて approver を書き換える。
+# 会社名、契約番号はすべて架空である。チェッカーはソースを読むだけで、契約は変えない。
+#   python3 etsah.py check examples/ja/contract_approver.etsah
+
+type Id
+type Contract
+
+op contracts.draft(contract_id: Id) -> Contract
+  doc "契約の下書きを読む"
+  eff read(contracts)
+  impl native
+
+op contracts.sign(contract: Contract) -> Bool
+  doc "承認された契約を締結済みとして記録する"
+  eff write(contracts)
+  impl native
+
+policy
+  contract write(contracts)
+
+agent contract_desk
+  doc "代表者の承認後だけ契約を締結済みにする"
+  allow read(contracts), write(contracts)
+  budget run 0 period 0
+  limit net 0 hour
+  limit emit 0 hour
+  audit ast_hash
+
+gate approve_contract
+  doc "代表者が契約内容を承認してから締結する"
+  approver representative
+  before write(contracts)
+  on_approved contracts.sign
+
+task conclude_contract(contract_id: Id) -> Bool
+  agent contract_desk
+  doc "みどり商会（架空）の契約 C-301 を、代表者の承認後に締結済みにする"
+  trigger webhook "contract-approval"
+  eff read(contracts), write(contracts)
+  gate approve_contract
+  key contract_id
+  retry 0 escalate representative
+  let contract = contracts.draft(contract_id)
+  let signed = contracts.sign(contract)
+  return signed
