@@ -411,7 +411,7 @@ tests/                   unittest の単体テスト（`python3 -m unittest disc
 patterns/
   etsahc.py              パターンコンパイラ（build / find / add / index / bench）
   PATTERNS.md            パターン言語の設計思想
-  registry/              28個のパターンマニフェストと index.json
+  registry/              29個のパターンマニフェストと index.json
   examples/              ショップ、経費、出張、備品、修理受付、サポート、ゲームブック、人材派遣、AIタスクの仕様
   bench/                 パターン追加前後の比較（PC貸出を含む）
   build/                 生成物（report.html、demo.html、story.html）

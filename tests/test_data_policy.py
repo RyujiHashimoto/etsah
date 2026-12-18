@@ -1132,6 +1132,7 @@ class TestSecurityJson(unittest.TestCase):
             "dispatch_contract",
             "overtime_agreement",
             "expense_claim",
+            "contract_review",
         ):
             self.assertIsNotNone(registry[name].data_policy, name)
             self.assertEqual(validate_manifest(registry[name]), [], name)
@@ -1264,6 +1265,121 @@ class TestSecurityJson(unittest.TestCase):
                     entity: ExpenseClaim
                     applicant: employee
                     approver: *
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("must name a concrete role" in error.message for error in errors),
+            errors,
+        )
+
+    def test_contract_review_policy_keeps_privileged_out_of_owner_and_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            code = _quiet(
+                etsahc.cmd_build,
+                argparse.Namespace(
+                    file=str(PATTERNS / "examples" / "contract_review_policy.etsah"),
+                    registry=str(DEFAULT_REGISTRY),
+                    out=str(out),
+                ),
+            )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertTrue(security["complete"])
+            self.assertEqual(
+                security["flows"][0]["sinks"],
+                [
+                    "write(reviews)",
+                    "notify(legal)",
+                    "notify(contract_owner)",
+                    "emit(audit)",
+                ],
+            )
+            self.assertEqual(
+                security["sinks"]["notify(contract_owner)"]["accepts"],
+                ["internal", "pii"],
+            )
+            self.assertEqual(security["sinks"]["emit(audit)"]["accepts"], ["internal"])
+            self.assertIn("no privileged to notify(contract_owner)", security["guarantees"])
+            self.assertIn("no privileged to emit(audit)", security["guarantees"])
+            self.assertIn("no privileged to net(*)", security["guarantees"])
+
+    def test_contract_review_policy_requires_internal_at_the_audit_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app contract_review_audit_leak
+                  stack nextjs, postgres
+                  entity Contract
+                    id: Id
+                    status: String
+                    version: Int
+                    contact_email: String @pii
+                  entity ContractReview
+                    id: Id
+                    review_body: String @privileged
+                  policy
+                    labels pii, internal, privileged
+                    sink write(reviews) accepts privileged, pii, internal
+                    sink notify(legal) accepts privileged, pii, internal
+                    sink notify(contract_owner) accepts pii, internal
+                    sink emit(audit) accepts privileged
+                  pattern contract_review Contract
+                    entity: Contract
+                    review: ContractReview
+                    reviewer: legal_reviewer
+                    owner: contract_owner
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any(
+                "requires ['internal'] at emit(audit)" in error.message
+                for error in errors
+            ),
+            errors,
+        )
+
+    def test_contract_review_requires_the_review_entity(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app contract_review_missing_review
+                  stack nextjs, postgres
+                  entity Contract
+                    id: Id
+                    status: String
+                    version: Int
+                  pattern contract_review Contract
+                    entity: Contract
+                    reviewer: legal_reviewer
+                    owner: contract_owner
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(any("review" in error.message for error in errors), errors)
+
+    def test_contract_review_requires_a_concrete_reviewer(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app contract_review_bad_role
+                  stack nextjs, postgres
+                  entity Contract
+                    id: Id
+                    status: String
+                    version: Int
+                  entity ContractReview
+                    id: Id
+                  pattern contract_review Contract
+                    entity: Contract
+                    review: ContractReview
+                    reviewer: *
+                    owner: contract_owner
                 """
             )
         )

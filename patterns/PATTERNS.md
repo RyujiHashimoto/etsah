@@ -60,6 +60,7 @@ app shop
 | `upload` | 署名付きURL、アップロードUI、ウイルススキャン | entity, field |
 | `approval` | 承認テーブル、申請/承認API、承認画面、状態遷移、テスト | entity, approver |
 | `expense_claim` | 経費の申請、承認、差し戻し、精算依頼、監査 | entity, applicant, approver |
+| `contract_review` | 契約の法務レビュー、承認、差し戻し、監査 | entity, review, reviewer, owner |
 | `scene` | 選択肢で移動するHTMLの場面 | title, body |
 | `activity_log` | 時系列イベントの追記・表示、テスト | entity, events |
 | `archive` | アーカイブ状態、一覧からの除外、復元 | entity, timestamp |
@@ -125,6 +126,8 @@ cat build/data_policy/security.json
 `refund` と `checkout` も `data_policy` を持つ。注文の `pii` と `internal` は `write(payments)` または `write(orders)` に保存できるが、`net(payment)` は `internal` だけを受け付ける。`refund` の `emit(audit)` も `internal` だけである。`examples/refund_policy.etsah` をビルドすると `no pii to net(stripe)` と `no pii to emit(audit)`、`examples/checkout_policy.etsah` をビルドすると `no pii to net(stripe)` が `security.json` の `guarantees` に入る。
 
 `expense_claim` も `data_policy` を持つ。申請者と領収書の `pii`、金額などの `internal` は `write(expenses)`、承認者への `notify(approver)`、申請者への `notify(applicant)` に流せるが、`emit(audit)` は `internal` だけを受け付ける。`examples/expense_claim_policy.etsah` をビルドすると `no pii to emit(audit)` が `security.json` の `guarantees` に入る。振込、会計仕訳、税区分、領収書の実在検査はこのパターンに含めない。
+
+`contract_review` も `data_policy` を持つ。契約の `pii`/`internal` とレビュー本文の `privileged` は `write(reviews)` と `notify(legal)` に流せるが、所有者への `notify(owner)` は `pii`/`internal` だけ、`emit(audit)` は `internal` だけを受け付ける。`net(*)` は `privileged` と `pii` を拒否する。`examples/contract_review_policy.etsah` をビルドすると `no privileged to emit(audit)`、`no privileged to notify(contract_owner)`、`no privileged to net(*)` が `security.json` の `guarantees` に入る。`privileged` はアプリが付ける分類ラベルであり、法的な秘匿特権の成立を判定しない。
 
 `timesheet` も `data_policy` を持つ。スタッフの `pii` と勤怠の `internal` は `write(timesheets)`、承認者への `notify(client_manager)`、本人への `notify(staff)` に流せるが、`emit(audit)` は `internal` だけを受け付ける。`examples/timesheet_policy.etsah` をビルドすると `no pii to emit(audit)` が `security.json` の `guarantees` に入る。
 
