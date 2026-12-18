@@ -4,8 +4,8 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 ## 現状
 
-- パターン数: 27
-- `data_policy` を持つパターン: 14（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `crud`, `dispatch_contract`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `timesheet`, `upload`）
+- パターン数: 28
+- `data_policy` を持つパターン: 15（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `crud`, `dispatch_contract`, `expense_claim`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `timesheet`, `upload`）
 - テスト: `python3 -m unittest discover -s tests`。件数は CI を正とする。
 - `security.json` は、ラベル、フロー、sink、declassify、guarantees、unresolved、verified、complete を持つ。
 
@@ -26,7 +26,7 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 | 派遣請求・給与 | `staffing_billing` | 済 | 請求・給与に `pii`/`internal`、監査は `internal` のみ。単価逆転を検査 |
 | 勤怠 | `timesheet` | 済 | 承認者・本人への通知に `pii`/`internal`、監査は `internal` のみ |
 | 36協定 | `overtime_agreement` | 済 | 承認者通知に `pii`/`internal`、監査は `internal` のみ。法定値は設定値 |
-| 経費精算 | `approval` + `crud` | 半 | 申請・承認・差し戻しは表現できる。経費専用の `data_policy`、領収書、税区分、仕訳は未対応 |
+| 経費精算 | `expense_claim` | 済 | `no pii to emit(audit)`。申請・承認・差し戻し・精算依頼を表現。振込、税区分、仕訳、領収書の内容検査は別 |
 | 請求書払い | なし | 未 | 請求書の承認、支払実行、銀行 `net`、二重支払い防止、支払権限分離が未対応 |
 | 仕訳・元帳 | なし | 未 | 借方・貸方、勘定科目、期間締め、試算表、監査証跡が未対応 |
 | 税務申告 | なし | 未 | 税区分、申告書、税務当局への `net`、電子署名、保存期間が未対応 |
@@ -38,9 +38,10 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 設計案: [expense_claim / contract_review 契約パターン設計案](design/expense-claim-contract-review.md)
 
-1. `expense_claim` — 経費の申請、承認、監査。`write(expenses)` は `pii`/`internal`、`notify(approver)` は `pii`/`internal`、`emit(audit)` は `internal` のみ。
-2. `invoice_payment` — 請求書の承認と支払。`read(invoices)`、`write(payments)`、`net(bank)`、`emit(audit)`。`net(bank)` は `internal` のみ、`spend` は承認ゲート必須。
-3. `journal_entry` — 仕訳。借方・貸方の合計一致、期間締め、監査ログ。金額は整数の最小単位で扱う。
+`expense_claim` は実装済みである。次に足すもの:
+
+1. `invoice_payment` — 請求書の承認と支払。`read(invoices)`、`write(payments)`、`net(bank)`、`emit(audit)`。`net(bank)` は `internal` のみ、`spend` は承認ゲート必須。
+2. `journal_entry` — 仕訳。借方・貸方の合計一致、期間締め、監査ログ。金額は整数の最小単位で扱う。
 
 ## 法務・コンプライアンス
 
@@ -79,6 +80,7 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 | `assignment` | 担当者の割当と変更履歴 | 済 | エンティティへ `pii`/`internal`、監査は `internal` のみ。`assignment_policy.etsah` |
 | `checklist` | 確認項目の完了管理 | 半 | コンプライアンス点検。`data_policy` は未定義 |
 | `comment_thread` | 案件ごとのコメント | 半 | 申し送り・照会。`data_policy` は未定義 |
+| `crud` | 汎用の作成・一覧・更新・削除 | 半 | 経費・契約の台帳に使う。専用のラベル付き例は無い |
 | `csv_export` | CSV 書き出し | 半 | 外部持ち出しの統制が未定義。読み取りのみで sink が無い |
 | `due_date` | 期限の表示 | 半 | 法務・財務の期限管理。`data_policy` は未定義 |
 | `labels` | 分類ラベルの付与 | 半 | 秘匿・保存区分の材料。`data_policy` は未定義 |

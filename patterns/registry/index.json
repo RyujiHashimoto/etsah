@@ -780,6 +780,78 @@
       "path": "registry/due_date.json"
     },
     {
+      "name": "expense_claim",
+      "version": "0.1.0",
+      "intent": "経費の申請、承認、差し戻し、承認後の精算依頼を契約にし、監査には internal だけを流す",
+      "tags": [
+        "expense",
+        "finance",
+        "approval",
+        "audit",
+        "経費",
+        "精算",
+        "承認",
+        "監査"
+      ],
+      "slots": {
+        "entity": {
+          "required": true,
+          "desc": "経費申請エンティティ"
+        },
+        "applicant": {
+          "required": true,
+          "desc": "申請者のロール"
+        },
+        "approver": {
+          "required": true,
+          "desc": "承認者のロール。* は不可"
+        },
+        "max_amount": {
+          "required": false,
+          "desc": "警告に使う設定値。法的上限ではない"
+        },
+        "receipt_required": {
+          "required": false,
+          "desc": "領収書の添付を要求するか。ファイルの実在検査ではない"
+        },
+        "on_approved": {
+          "required": false,
+          "desc": "承認後の処理。振込は別パターン"
+        }
+      },
+      "states": [
+        "draft",
+        "submitted",
+        "approved",
+        "returned",
+        "rejected",
+        "reimbursed"
+      ],
+      "effects": [
+        "read(expenses)",
+        "write(expenses)",
+        "notify(approver)",
+        "notify(applicant)",
+        "emit(audit)"
+      ],
+      "examples": [
+        "examples/expense_claim_policy.etsah"
+      ],
+      "path": "registry/expense_claim.json",
+      "data_policy": {
+        "labels": [
+          "internal",
+          "pii"
+        ],
+        "sinks": [
+          "emit(audit)",
+          "notify(applicant)",
+          "notify(approver)",
+          "write(expenses)"
+        ]
+      }
+    },
+    {
       "name": "labels",
       "version": "0.1.0",
       "intent": "案件に複数の分類ラベルを付け外しする",
