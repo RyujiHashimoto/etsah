@@ -1133,6 +1133,7 @@ class TestSecurityJson(unittest.TestCase):
             "overtime_agreement",
             "expense_claim",
             "contract_review",
+            "invoice_payment",
         ):
             self.assertIsNotNone(registry[name].data_policy, name)
             self.assertEqual(validate_manifest(registry[name]), [], name)
@@ -1386,6 +1387,209 @@ class TestSecurityJson(unittest.TestCase):
         errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
         self.assertTrue(
             any("must name a concrete role" in error.message for error in errors),
+            errors,
+        )
+
+    def test_invoice_payment_policy_keeps_pii_out_of_network_and_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            code = _quiet(
+                etsahc.cmd_build,
+                argparse.Namespace(
+                    file=str(PATTERNS / "examples" / "invoice_payment_policy.etsah"),
+                    registry=str(DEFAULT_REGISTRY),
+                    out=str(out),
+                ),
+            )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertTrue(security["complete"])
+            self.assertEqual(
+                set(security["flows"][0]["sinks"]),
+                {
+                    "write(invoices)",
+                    "write(payments)",
+                    "net(bank)",
+                    "spend(bank)",
+                    "notify(finance_manager)",
+                    "notify(employee)",
+                    "emit(audit)",
+                },
+            )
+            self.assertEqual(security["sinks"]["write(payments)"]["accepts"], ["internal"])
+            self.assertEqual(security["sinks"]["net(bank)"]["accepts"], ["internal"])
+            self.assertEqual(security["sinks"]["spend(bank)"]["accepts"], ["internal"])
+            self.assertEqual(security["sinks"]["emit(audit)"]["accepts"], ["internal"])
+            self.assertIn("no pii to net(bank)", security["guarantees"])
+            self.assertIn("no pii to spend(bank)", security["guarantees"])
+            self.assertIn("no pii to write(payments)", security["guarantees"])
+            self.assertIn("no pii to emit(audit)", security["guarantees"])
+            self.assertIn("no pii to net(*)", security["guarantees"])
+
+    def test_invoice_payment_policy_requires_internal_at_the_network_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app invoice_payment_net_leak
+                  stack nextjs, postgres
+                  entity Invoice
+                    id: Id
+                    amount: Money @internal
+                    status: String
+                    due_date: Date
+                    description: String @pii
+                  entity Payment
+                    id: Id
+                    amount: Money @internal
+                    status: String
+                  policy
+                    labels pii, internal
+                    sink write(invoices) accepts pii, internal
+                    sink write(payments) accepts internal
+                    sink net(bank) accepts pii
+                    sink spend(bank) accepts internal
+                    sink notify(finance_manager) accepts pii, internal
+                    sink notify(employee) accepts pii, internal
+                    sink emit(audit) accepts internal
+                  pattern invoice_payment Invoice
+                    entity: Invoice
+                    payment: Payment
+                    requester: employee
+                    approver: finance_manager
+                    payer: payment_operator
+                    network: bank
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires ['internal'] at net(bank)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_invoice_payment_policy_requires_internal_at_the_audit_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app invoice_payment_audit_leak
+                  stack nextjs, postgres
+                  entity Invoice
+                    id: Id
+                    amount: Money @internal
+                    status: String
+                    due_date: Date
+                    description: String @pii
+                  entity Payment
+                    id: Id
+                    amount: Money @internal
+                    status: String
+                  policy
+                    labels pii, internal
+                    sink write(invoices) accepts pii, internal
+                    sink write(payments) accepts internal
+                    sink net(bank) accepts internal
+                    sink spend(bank) accepts internal
+                    sink notify(finance_manager) accepts pii, internal
+                    sink notify(employee) accepts pii, internal
+                    sink emit(audit) accepts pii
+                  pattern invoice_payment Invoice
+                    entity: Invoice
+                    payment: Payment
+                    requester: employee
+                    approver: finance_manager
+                    payer: payment_operator
+                    network: bank
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires ['internal'] at emit(audit)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_invoice_payment_requires_the_payment_entity(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app invoice_payment_missing_payment
+                  stack nextjs, postgres
+                  entity Invoice
+                    id: Id
+                    amount: Money
+                    status: String
+                    due_date: Date
+                  pattern invoice_payment Invoice
+                    entity: Invoice
+                    requester: employee
+                    approver: finance_manager
+                    payer: payment_operator
+                    network: bank
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires slot 'payment'" in error.message for error in errors),
+            errors,
+        )
+
+    def test_invoice_payment_requires_a_concrete_approver(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app invoice_payment_bad_role
+                  stack nextjs, postgres
+                  entity Invoice
+                    id: Id
+                    amount: Money
+                    status: String
+                    due_date: Date
+                  entity Payment
+                    id: Id
+                  pattern invoice_payment Invoice
+                    entity: Invoice
+                    payment: Payment
+                    requester: employee
+                    approver: *
+                    payer: payment_operator
+                    network: bank
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("must name a concrete role" in error.message for error in errors),
+            errors,
+        )
+
+    def test_invoice_payment_rejects_a_negative_max_amount(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app invoice_payment_negative_limit
+                  stack nextjs, postgres
+                  entity Invoice
+                    id: Id
+                    amount: Money
+                    status: String
+                    due_date: Date
+                  entity Payment
+                    id: Id
+                  pattern invoice_payment Invoice
+                    entity: Invoice
+                    payment: Payment
+                    requester: employee
+                    approver: finance_manager
+                    payer: payment_operator
+                    network: bank
+                    max_amount: -1
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("slot max_amount must be a rate" in error.message for error in errors),
             errors,
         )
 

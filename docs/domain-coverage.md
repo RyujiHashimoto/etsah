@@ -4,8 +4,8 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 ## 現状
 
-- パターン数: 29
-- `data_policy` を持つパターン: 16（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `contract_review`, `crud`, `dispatch_contract`, `expense_claim`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `timesheet`, `upload`）
+- パターン数: 30
+- `data_policy` を持つパターン: 17（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `contract_review`, `crud`, `dispatch_contract`, `expense_claim`, `invoice_payment`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `timesheet`, `upload`）
 - テスト: `python3 -m unittest discover -s tests`。件数は CI を正とする。
 - `security.json` は、ラベル、フロー、sink、declassify、guarantees、unresolved、verified、complete を持つ。
 
@@ -27,7 +27,7 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 | 勤怠 | `timesheet` | 済 | 承認者・本人への通知に `pii`/`internal`、監査は `internal` のみ |
 | 36協定 | `overtime_agreement` | 済 | 承認者通知に `pii`/`internal`、監査は `internal` のみ。法定値は設定値 |
 | 経費精算 | `expense_claim` | 済 | `no pii to emit(audit)`。申請・承認・差し戻し・精算依頼を表現。振込、税区分、仕訳、領収書の内容検査は別 |
-| 請求書払い | なし | 未 | 請求書の承認、支払実行、銀行 `net`、二重支払い防止、支払権限分離が未対応 |
+| 請求書払い | `invoice_payment` | 済 | `no pii to net(bank)`、`no pii to spend(bank)`、`no pii to write(payments)`、`no pii to emit(audit)`、`no pii to net(*)`。請求書の承認、支払予約、銀行送金、失敗・再試行を表現。着金消込、仕訳、税区分、二重支払い防止、承認者と支払実行者の同一人物検査は別 |
 | 仕訳・元帳 | なし | 未 | 借方・貸方、勘定科目、期間締め、試算表、監査証跡が未対応 |
 | 税務申告 | なし | 未 | 税区分、申告書、税務当局への `net`、電子署名、保存期間が未対応 |
 | 予算・予実 | `dashboard` | 半 | 指標の表示のみ。予算残高の実行時カウンタは無い |
@@ -36,12 +36,11 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 ### 財務で先に足すもの
 
-設計案: [expense_claim / contract_review 契約パターン設計案](design/expense-claim-contract-review.md)
+設計案: [expense_claim / contract_review 契約パターン設計案](design/expense-claim-contract-review.md)、[invoice_payment 設計書](design/invoice-payment.md)
 
-`expense_claim` は実装済みである。次に足すもの:
+`expense_claim` と `invoice_payment` は実装済みである。次に足すもの:
 
-1. `invoice_payment` — 請求書の承認と支払。`read(invoices)`、`write(payments)`、`net(bank)`、`emit(audit)`。`net(bank)` は `internal` のみ、`spend` は承認ゲート必須。
-2. `journal_entry` — 仕訳。借方・貸方の合計一致、期間締め、監査ログ。金額は整数の最小単位で扱う。
+1. `journal_entry` — 仕訳。借方・貸方の合計一致、期間締め、監査ログ。金額は整数の最小単位で扱う。
 
 ## 法務・コンプライアンス
 

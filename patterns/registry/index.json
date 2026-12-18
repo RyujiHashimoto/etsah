@@ -923,6 +923,99 @@
       }
     },
     {
+      "name": "invoice_payment",
+      "version": "0.1.0",
+      "intent": "請求書の承認、支払指示、支払結果の記録を契約にし、支払ネットワークと監査には internal だけを流す",
+      "tags": [
+        "invoice",
+        "payment",
+        "bank",
+        "finance",
+        "approval",
+        "請求書",
+        "支払",
+        "銀行",
+        "承認",
+        "買掛"
+      ],
+      "slots": {
+        "entity": {
+          "required": true,
+          "desc": "請求書エンティティ"
+        },
+        "payment": {
+          "required": true,
+          "desc": "支払エンティティ。省略すると支払の流れが監査できない"
+        },
+        "requester": {
+          "required": true,
+          "desc": "請求書を起票するロール"
+        },
+        "approver": {
+          "required": true,
+          "desc": "承認者のロール。* は不可"
+        },
+        "payer": {
+          "required": true,
+          "desc": "支払を実行するロール。承認者との分離は実行時統制"
+        },
+        "network": {
+          "required": true,
+          "desc": "支払ネットワーク。例: bank"
+        },
+        "max_amount": {
+          "required": false,
+          "desc": "設定値。現状は宣言のみで、金額との比較はしない。法的上限ではない"
+        },
+        "on_paid": {
+          "required": false,
+          "desc": "支払後の処理。消込は別パターン"
+        }
+      },
+      "states": [
+        "draft",
+        "submitted",
+        "approved",
+        "returned",
+        "rejected",
+        "scheduled",
+        "paid",
+        "failed",
+        "cancelled",
+        "reconciled"
+      ],
+      "effects": [
+        "read(invoices)",
+        "read(payments)",
+        "write(invoices)",
+        "write(payments)",
+        "net(network)",
+        "spend(network)",
+        "notify(approver)",
+        "notify(requester)",
+        "emit(audit)"
+      ],
+      "examples": [
+        "examples/invoice_payment_policy.etsah"
+      ],
+      "path": "registry/invoice_payment.json",
+      "data_policy": {
+        "labels": [
+          "internal",
+          "pii"
+        ],
+        "sinks": [
+          "emit(audit)",
+          "net(network)",
+          "notify(approver)",
+          "notify(requester)",
+          "spend(network)",
+          "write(invoices)",
+          "write(payments)"
+        ]
+      }
+    },
+    {
       "name": "labels",
       "version": "0.1.0",
       "intent": "案件に複数の分類ラベルを付け外しする",

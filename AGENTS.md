@@ -250,7 +250,7 @@ Present on `main`:
   (`python3 etsah.py guard`), and signed one-time approvals
   (`python3 etsah.py approve`)
 - A static browser playground at `docs/playground/index.html`
-- 29 pattern manifests under `patterns/registry/`
+- 30 pattern manifests under `patterns/registry/`
 
 Not on this tree, and not something to invent in a drive-by pull request:
 
