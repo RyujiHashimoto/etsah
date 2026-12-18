@@ -14,6 +14,7 @@ Start with [AGENTS.md](AGENTS.md) if you will change the tree. Do not refactor t
 - [SPEC.md](SPEC.md): Contract-language design (Japanese, the original). Syntax includes `type`, `op`, `flow`, `agent`, `task`, `gate`, and `policy`. If this file and the translation disagree, this file wins.
 - [SPEC.en.md](SPEC.en.md): English translation of `SPEC.md`.
 - [CONTRIBUTING.md](CONTRIBUTING.md): How to add a pattern manifest, review criteria, and versioning.
+- [docs/agent-contribution.md](docs/agent-contribution.md): The one-session contribution loop for an AI agent, the definition of done for a pattern, the evidence to put in a pull request, and the review and attribution rules.
 - [GOVERNANCE.md](GOVERNANCE.md): Roles, reviewer access, and the decision process.
 - [ROADMAP.md](ROADMAP.md): Current priorities and non-goals.
 - [docs/publishing.md](docs/publishing.md): PyPI Trusted Publishing and release steps.

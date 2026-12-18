@@ -453,6 +453,7 @@ Alpha, v0.7.0. Published on PyPI as `etsah`. `build` emits a report, a demo, a m
 | [docs/en/mcp.md](docs/en/mcp.md) | English | MCP server and guard |
 | [docs/mcp.ja.md](docs/mcp.ja.md) | Japanese | MCP server and guard |
 | [docs/diagnostics.md](docs/diagnostics.md) | English | Every diagnostic code the contract and pattern checkers emit, with its layer and meaning. If it disagrees with `SPEC.md`, `SPEC.md` wins |
+| [docs/agent-contribution.md](docs/agent-contribution.md) | English | One-session contribution loop for AI agents, the definition of done for a pattern, and the evidence to put in a pull request |
 | [Playground](https://ryujihashimoto.github.io/etsah/playground/) | Browser | Static checker, public on GitHub Pages |
 | [docs/ai_automation.md](docs/ai_automation.md) | Japanese | Agent and task design |
 | [docs/information-flow.md](docs/information-flow.md) | Japanese | Label design and current limits |

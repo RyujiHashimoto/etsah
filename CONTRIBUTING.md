@@ -139,6 +139,8 @@ Add a pattern only when the same shape has appeared more than once. A one-off st
 
 ## Pull requests written by an AI
 
+The shortest path, with the exact commands and the definition of done, is [docs/agent-contribution.md](docs/agent-contribution.md). The rules below are the review summary.
+
 Human review is required when an AI wrote the patch. The description includes:
 
 - The model, and when the patch was generated.
