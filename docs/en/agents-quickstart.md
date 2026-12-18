@@ -15,6 +15,8 @@ The checker reads source. It does not run the agent.
 
 ## 1. Check a contract
 
+For a smaller first example, [`hello.etsah`](../../examples/hello.etsah) shows one read-only operation and one flow. Run `python3 etsah.py check examples/hello.etsah` from the repository root.
+
 `examples/agents/support_reply.etsah` drafts a reply for a fictional ticket. Reading the ticket is `read`. Emailing the customer is `emit(mail)`, and `policy external` says that destination is outside the desk. The task names `gate approve_reply`, whose approver is the human role `support_lead`.
 
 ```bash
