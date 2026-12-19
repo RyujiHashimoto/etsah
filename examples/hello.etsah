@@ -1,0 +1,10 @@
+op greetings.lookup(name: String) -> String
+  doc "Read a greeting for an invented character."
+  eff read(greetings)
+  impl native
+
+flow hello() -> String
+  doc "Return the stored greeting for the fictional character Miri Starling."
+  eff read(greetings)
+  let greeting = greetings.lookup("Miri Starling")
+  return greeting
