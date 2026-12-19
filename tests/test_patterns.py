@@ -155,6 +155,7 @@ class TestSlots(unittest.TestCase):
             "journal_entry": {"entity", "line", "account", "requester", "approver", "period"},
             "nda": {"entity", "counterparty", "owner", "approver", "term_months", "disclosure_scope"},
             "legal_hold": {"entity", "record", "custodian", "approver", "matter"},
+            "data_subject_request": {"entity", "subject", "subject_role", "handler", "approver", "request_type", "network"},
             "scene": {"title", "body"},
             "activity_log": {"entity", "events"},
             "archive": {"entity", "timestamp"},

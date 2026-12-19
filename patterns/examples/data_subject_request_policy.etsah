@@ -1,0 +1,38 @@
+# 開示請求（情報フロー）: 請求者と請求内容の pii は本人への回答と担当者にだけ流す。
+# 監査ログには internal だけを流す。本人確認、削除の実行、保存期間は別の統制。
+app data_subject_request_flow
+  stack nextjs, postgres
+  freedom guided
+
+  entity DataSubject
+    id: Id
+    full_name: String @pii
+    email: Email @pii
+    region: String @internal
+
+  entity DataSubjectRequest
+    id: Id
+    subject: DataSubject
+    request_type: String @internal
+    received_date: Date @internal
+    due_date: Date @internal
+    status: String @internal
+    details: String @pii
+
+  policy
+    labels pii, internal
+    sink write(requests) accepts pii, internal
+    sink net(email) accepts pii, internal
+    sink notify(data_subject) accepts pii, internal
+    sink notify(privacy_officer) accepts pii, internal
+    sink notify(legal_approver) accepts pii, internal
+    sink emit(audit) accepts internal
+
+  pattern data_subject_request DataSubjectRequest
+    entity: DataSubjectRequest
+    subject: DataSubject
+    subject_role: data_subject
+    handler: privacy_officer
+    approver: legal_approver
+    request_type: access
+    network: email

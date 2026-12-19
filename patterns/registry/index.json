@@ -715,6 +715,94 @@
       "path": "registry/dashboard.json"
     },
     {
+      "name": "data_subject_request",
+      "version": "0.1.0",
+      "intent": "開示・削除・訂正請求の受付、本人確認、調査、回答、監査を契約にし、本人への回答だけに pii を許可する",
+      "tags": [
+        "privacy",
+        "dsar",
+        "gdpr",
+        "data_subject",
+        "legal",
+        "compliance",
+        "開示請求",
+        "削除請求",
+        "本人確認",
+        "個人情報"
+      ],
+      "slots": {
+        "entity": {
+          "required": true,
+          "desc": "データ主体からの請求エンティティ"
+        },
+        "subject": {
+          "required": true,
+          "desc": "請求者のエンティティ。省略すると本人特定のフローが監査できない"
+        },
+        "subject_role": {
+          "required": true,
+          "desc": "請求者本人への通知ロール。* は不可"
+        },
+        "handler": {
+          "required": true,
+          "desc": "請求を処理するプライバシー担当のロール。* は不可"
+        },
+        "approver": {
+          "required": true,
+          "desc": "期間延長や拒否を承認する法務ロール。* は不可"
+        },
+        "request_type": {
+          "required": true,
+          "desc": "開示・削除・訂正の別"
+        },
+        "network": {
+          "required": true,
+          "desc": "本人への回答チャネル。例: email"
+        },
+        "on_complete": {
+          "required": false,
+          "desc": "回答後の処理。保存期間と削除の実行は別"
+        }
+      },
+      "states": [
+        "received",
+        "verifying",
+        "in_progress",
+        "extended",
+        "completed",
+        "rejected",
+        "closed"
+      ],
+      "effects": [
+        "read(subjects)",
+        "read(requests)",
+        "write(requests)",
+        "net(network)",
+        "notify(subject_role)",
+        "notify(handler)",
+        "notify(approver)",
+        "emit(audit)"
+      ],
+      "examples": [
+        "examples/data_subject_request_policy.etsah"
+      ],
+      "path": "registry/data_subject_request.json",
+      "data_policy": {
+        "labels": [
+          "internal",
+          "pii"
+        ],
+        "sinks": [
+          "emit(audit)",
+          "net(network)",
+          "notify(approver)",
+          "notify(handler)",
+          "notify(subject_role)",
+          "write(requests)"
+        ]
+      }
+    },
+    {
       "name": "dispatch_contract",
       "version": "0.2.0",
       "intent": "派遣の個別契約と就業条件の明示を、開始日・終了日・抵触日つきで管理する",

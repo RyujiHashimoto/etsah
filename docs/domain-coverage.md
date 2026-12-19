@@ -4,8 +4,8 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 ## 現状
 
-- パターン数: 33
-- `data_policy` を持つパターン: 20（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `contract_review`, `crud`, `dispatch_contract`, `expense_claim`, `invoice_payment`, `journal_entry`, `legal_hold`, `nda`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `timesheet`, `upload`）
+- パターン数: 34
+- `data_policy` を持つパターン: 21（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `contract_review`, `crud`, `data_subject_request`, `dispatch_contract`, `expense_claim`, `invoice_payment`, `journal_entry`, `legal_hold`, `nda`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `timesheet`, `upload`）
 - テスト: `python3 -m unittest discover -s tests`。件数は CI を正とする。
 - `security.json` は、ラベル、フロー、sink、declassify、guarantees、unresolved、verified、complete を持つ。
 
@@ -58,7 +58,7 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 | リーガルホールド | `legal_hold` | 済 | `no privileged to write(records)`、`no privileged to notify(records_custodian)`、`no privileged to emit(audit)`、`no pii to emit(audit)`。発行・凍結・解除を表現。削除の実行阻止、WORM保存、復元、法的義務の成立判定は別 |
 | 保存期間・削除 | `archive` | 半 | アーカイブの表現のみ。保持期間、削除、法的保留の優先が未対応 |
 | 同意管理 | なし | 未 | 同意の取得、目的、撤回、版管理が未対応 |
-| 開示請求（DSAR） | なし | 未 | 本人特定、収集、赤入れ、期限、本人への `net` が未対応 |
+| 開示請求（DSAR） | `data_subject_request` | 済 | `no pii to emit(audit)`。受付・本人確認・対応・回答・監査を表現。本人への回答 `net(network)` は `pii` を許可する。本人確認の方法と強度、削除の実行、バックアップ削除、保存期間、法的保留との優先順位、法令期限の判断は別 |
 | 電子証拠開示 | なし | 未 | 保全、収集、レビュー、提出、証拠連鎖が未対応 |
 | 知的財産・ライセンス | なし | 未 | ライセンス、再利用条件、帰属、輸出管理が未対応 |
 
@@ -66,9 +66,11 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 設計案: [expense_claim / contract_review 契約パターン設計案](design/expense-claim-contract-review.md)
 
-`contract_review`、`nda`、`legal_hold` は実装済みである。次に足すもの:
+`contract_review`、`nda`、`legal_hold`、`data_subject_request` は実装済みである。法務の主要パターンは実装済みで、次に足す候補は次の3つ:
 
-1. `data_subject_request` — 開示・削除請求。`read(subjects)`、`write(requests)`、`net(email)`、`emit(audit)`。本人への送信だけ `pii` を許可し、監査は `internal` のみ。
+1. `consent_management` — 同意の取得、目的、撤回、版管理。同意撤回を後続の処理へ伝播させる実行時統制が課題。
+2. `e_discovery` — 電子証拠開示。保全、収集、レビュー、提出、証拠連鎖。データソースごとの収集手順は別。
+3. `ip_license` — 知的財産・ライセンス。ライセンス条件、再利用範囲、帰属、輸出管理。法的判断は専門家の確認事項とする。
 
 ## その他の業務パターン
 
