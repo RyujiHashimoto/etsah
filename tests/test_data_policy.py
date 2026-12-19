@@ -1134,6 +1134,7 @@ class TestSecurityJson(unittest.TestCase):
             "expense_claim",
             "contract_review",
             "invoice_payment",
+            "journal_entry",
         ):
             self.assertIsNotNone(registry[name].data_policy, name)
             self.assertEqual(validate_manifest(registry[name]), [], name)
@@ -1590,6 +1591,209 @@ class TestSecurityJson(unittest.TestCase):
         errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
         self.assertTrue(
             any("slot max_amount must be a rate" in error.message for error in errors),
+            errors,
+        )
+
+    def test_journal_entry_policy_keeps_pii_out_of_lines_and_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            code = _quiet(
+                etsahc.cmd_build,
+                argparse.Namespace(
+                    file=str(PATTERNS / "examples" / "journal_entry_policy.etsah"),
+                    registry=str(DEFAULT_REGISTRY),
+                    out=str(out),
+                ),
+            )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertTrue(security["complete"])
+            self.assertEqual(
+                set(security["flows"][0]["sinks"]),
+                {
+                    "write(journals)",
+                    "write(lines)",
+                    "notify(controller)",
+                    "notify(accountant)",
+                    "emit(audit)",
+                },
+            )
+            self.assertEqual(security["sinks"]["write(lines)"]["accepts"], ["internal"])
+            self.assertEqual(security["sinks"]["emit(audit)"]["accepts"], ["internal"])
+            self.assertIn("no pii to write(lines)", security["guarantees"])
+            self.assertIn("no pii to emit(audit)", security["guarantees"])
+            self.assertIn("no pii to net(*)", security["guarantees"])
+
+    def test_journal_entry_policy_requires_internal_at_the_line_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app journal_entry_line_leak
+                  stack nextjs, postgres
+                  entity Account
+                    id: Id
+                    code: String @internal
+                  entity JournalEntry
+                    id: Id
+                    entry_date: Date
+                    period: String
+                    status: String
+                    description: String @pii
+                  entity JournalLine
+                    id: Id
+                    debit: Money @internal
+                    credit: Money @internal
+                  policy
+                    labels pii, internal
+                    sink write(journals) accepts pii, internal
+                    sink write(lines) accepts pii
+                    sink notify(controller) accepts pii, internal
+                    sink notify(accountant) accepts pii, internal
+                    sink emit(audit) accepts internal
+                  pattern journal_entry JournalEntry
+                    entity: JournalEntry
+                    line: JournalLine
+                    account: Account
+                    requester: accountant
+                    approver: controller
+                    period: 2026-12
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires ['internal'] at write(lines)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_journal_entry_policy_requires_internal_at_the_audit_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app journal_entry_audit_leak
+                  stack nextjs, postgres
+                  entity Account
+                    id: Id
+                    code: String @internal
+                  entity JournalEntry
+                    id: Id
+                    entry_date: Date
+                    period: String
+                    status: String
+                    description: String @pii
+                  entity JournalLine
+                    id: Id
+                    debit: Money @internal
+                    credit: Money @internal
+                  policy
+                    labels pii, internal
+                    sink write(journals) accepts pii, internal
+                    sink write(lines) accepts internal
+                    sink notify(controller) accepts pii, internal
+                    sink notify(accountant) accepts pii, internal
+                    sink emit(audit) accepts pii
+                  pattern journal_entry JournalEntry
+                    entity: JournalEntry
+                    line: JournalLine
+                    account: Account
+                    requester: accountant
+                    approver: controller
+                    period: 2026-12
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires ['internal'] at emit(audit)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_journal_entry_requires_the_line_entity(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app journal_entry_missing_line
+                  stack nextjs, postgres
+                  entity Account
+                    id: Id
+                  entity JournalEntry
+                    id: Id
+                    entry_date: Date
+                    period: String
+                    status: String
+                  pattern journal_entry JournalEntry
+                    entity: JournalEntry
+                    account: Account
+                    requester: accountant
+                    approver: controller
+                    period: 2026-12
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires slot 'line'" in error.message for error in errors),
+            errors,
+        )
+
+    def test_journal_entry_requires_a_concrete_approver(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app journal_entry_bad_role
+                  stack nextjs, postgres
+                  entity Account
+                    id: Id
+                  entity JournalEntry
+                    id: Id
+                    entry_date: Date
+                    period: String
+                    status: String
+                  entity JournalLine
+                    id: Id
+                  pattern journal_entry JournalEntry
+                    entity: JournalEntry
+                    line: JournalLine
+                    account: Account
+                    requester: accountant
+                    approver: *
+                    period: 2026-12
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("must name a concrete role" in error.message for error in errors),
+            errors,
+        )
+
+    def test_journal_entry_requires_the_period_field(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app journal_entry_missing_period
+                  stack nextjs, postgres
+                  entity Account
+                    id: Id
+                  entity JournalEntry
+                    id: Id
+                    entry_date: Date
+                    status: String
+                  entity JournalLine
+                    id: Id
+                  pattern journal_entry JournalEntry
+                    entity: JournalEntry
+                    line: JournalLine
+                    account: Account
+                    requester: accountant
+                    approver: controller
+                    period: 2026-12
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("needs a `period` field" in error.message for error in errors),
             errors,
         )
 

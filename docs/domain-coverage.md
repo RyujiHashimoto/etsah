@@ -4,8 +4,8 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 ## 現状
 
-- パターン数: 30
-- `data_policy` を持つパターン: 17（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `contract_review`, `crud`, `dispatch_contract`, `expense_claim`, `invoice_payment`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `timesheet`, `upload`）
+- パターン数: 31
+- `data_policy` を持つパターン: 18（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `contract_review`, `crud`, `dispatch_contract`, `expense_claim`, `invoice_payment`, `journal_entry`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `timesheet`, `upload`）
 - テスト: `python3 -m unittest discover -s tests`。件数は CI を正とする。
 - `security.json` は、ラベル、フロー、sink、declassify、guarantees、unresolved、verified、complete を持つ。
 
@@ -28,7 +28,7 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 | 36協定 | `overtime_agreement` | 済 | 承認者通知に `pii`/`internal`、監査は `internal` のみ。法定値は設定値 |
 | 経費精算 | `expense_claim` | 済 | `no pii to emit(audit)`。申請・承認・差し戻し・精算依頼を表現。振込、税区分、仕訳、領収書の内容検査は別 |
 | 請求書払い | `invoice_payment` | 済 | `no pii to net(bank)`、`no pii to spend(bank)`、`no pii to write(payments)`、`no pii to emit(audit)`、`no pii to net(*)`。請求書の承認、支払予約、銀行送金、失敗・再試行を表現。着金消込、仕訳、税区分、二重支払い防止、承認者と支払実行者の同一人物検査は別 |
-| 仕訳・元帳 | なし | 未 | 借方・貸方、勘定科目、期間締め、試算表、監査証跡が未対応 |
+| 仕訳・元帳 | `journal_entry` | 済 | `no pii to write(lines)`、`no pii to emit(audit)`、`no pii to net(*)`。仕訳の起票・承認・転記・取消を表現。貸借一致、勘定科目の妥当性、期間締め、試算表・財務諸表は実行時統制または別パターン |
 | 税務申告 | なし | 未 | 税区分、申告書、税務当局への `net`、電子署名、保存期間が未対応 |
 | 予算・予実 | `dashboard` | 半 | 指標の表示のみ。予算残高の実行時カウンタは無い |
 | 債権債務・消込 | なし | 未 | 入金消込、未収金、貸倒、相手先照合が未対応 |
@@ -38,9 +38,11 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 設計案: [expense_claim / contract_review 契約パターン設計案](design/expense-claim-contract-review.md)、[invoice_payment 設計書](design/invoice-payment.md)
 
-`expense_claim` と `invoice_payment` は実装済みである。次に足すもの:
+`expense_claim`、`invoice_payment`、`journal_entry` は実装済みである。財務の次の候補:
 
-1. `journal_entry` — 仕訳。借方・貸方の合計一致、期間締め、監査ログ。金額は整数の最小単位で扱う。
+1. `tax_filing` — 税務申告。税区分、申告書、税務当局への `net`、電子署名、保存期間。法定判断は専門家の確認事項とする。
+2. `receivable_reconciliation` — 入金消込。未収金、貸倒、相手先照合。
+3. `budget` — 予算残高。予算の割当、実行残高、承認済み支出との突合。
 
 ## 法務・コンプライアンス
 

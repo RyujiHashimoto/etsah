@@ -1,0 +1,43 @@
+# 仕訳（情報フロー）: 金額と勘定科目は internal、摘要の PII は仕訳ヘッダーに置く。
+# 明細と監査ログには internal だけを流す。貸借一致と期間締めは実行時統制。
+app journal_entry_flow
+  stack nextjs, postgres
+  freedom guided
+
+  entity Account
+    id: Id
+    code: String @internal
+    name: String @internal
+    type: String @internal
+
+  entity JournalEntry
+    id: Id
+    entry_date: Date @internal
+    period: String @internal
+    description: String @pii
+    source: String @internal
+    status: String @internal
+
+  entity JournalLine
+    id: Id
+    entry: JournalEntry
+    account: Account
+    debit: Money @internal
+    credit: Money @internal
+    memo: String @internal
+
+  policy
+    labels pii, internal
+    sink write(journals) accepts pii, internal
+    sink write(lines) accepts internal
+    sink notify(controller) accepts pii, internal
+    sink notify(accountant) accepts pii, internal
+    sink emit(audit) accepts internal
+
+  pattern journal_entry JournalEntry
+    entity: JournalEntry
+    line: JournalLine
+    account: Account
+    requester: accountant
+    approver: controller
+    period: 2026-12

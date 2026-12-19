@@ -1016,6 +1016,88 @@
       }
     },
     {
+      "name": "journal_entry",
+      "version": "0.1.0",
+      "intent": "仕訳の起票、承認、転記、取消を契約にし、勘定科目と金額を内部情報として扱い、監査には internal だけを流す",
+      "tags": [
+        "journal",
+        "ledger",
+        "accounting",
+        "double-entry",
+        "finance",
+        "仕訳",
+        "元帳",
+        "会計",
+        "借方",
+        "貸方"
+      ],
+      "slots": {
+        "entity": {
+          "required": true,
+          "desc": "仕訳ヘッダー"
+        },
+        "line": {
+          "required": true,
+          "desc": "借方・貸方の明細。省略すると金額の流れが監査できない"
+        },
+        "account": {
+          "required": true,
+          "desc": "勘定科目"
+        },
+        "requester": {
+          "required": true,
+          "desc": "仕訳を起票するロール"
+        },
+        "approver": {
+          "required": true,
+          "desc": "承認者のロール。* は不可"
+        },
+        "period": {
+          "required": true,
+          "desc": "会計期間。例: 2026-12"
+        },
+        "on_posted": {
+          "required": false,
+          "desc": "転記後の処理。試算表と財務諸表は別"
+        }
+      },
+      "states": [
+        "draft",
+        "submitted",
+        "approved",
+        "returned",
+        "rejected",
+        "posted",
+        "reversed"
+      ],
+      "effects": [
+        "read(accounts)",
+        "read(journals)",
+        "write(journals)",
+        "write(lines)",
+        "notify(approver)",
+        "notify(requester)",
+        "emit(audit)"
+      ],
+      "examples": [
+        "examples/journal_entry_policy.etsah"
+      ],
+      "path": "registry/journal_entry.json",
+      "data_policy": {
+        "labels": [
+          "internal",
+          "pii"
+        ],
+        "sinks": [
+          "emit(audit)",
+          "notify(approver)",
+          "notify(requester)",
+          "write(journals)",
+          "write(lines)"
+        ]
+      }
+    },
+    {
       "name": "labels",
       "version": "0.1.0",
       "intent": "案件に複数の分類ラベルを付け外しする",
