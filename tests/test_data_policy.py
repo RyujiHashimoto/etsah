@@ -1137,6 +1137,7 @@ class TestSecurityJson(unittest.TestCase):
             "journal_entry",
             "nda",
             "legal_hold",
+            "data_subject_request",
         ):
             self.assertIsNotNone(registry[name].data_policy, name)
             self.assertEqual(validate_manifest(registry[name]), [], name)
@@ -2182,6 +2183,207 @@ class TestSecurityJson(unittest.TestCase):
         errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
         self.assertTrue(
             any("needs a `matter` field" in error.message for error in errors),
+            errors,
+        )
+
+    def test_data_subject_request_policy_keeps_pii_out_of_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            code = _quiet(
+                etsahc.cmd_build,
+                argparse.Namespace(
+                    file=str(PATTERNS / "examples" / "data_subject_request_policy.etsah"),
+                    registry=str(DEFAULT_REGISTRY),
+                    out=str(out),
+                ),
+            )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertTrue(security["complete"])
+            self.assertEqual(
+                set(security["flows"][0]["sinks"]),
+                {
+                    "write(requests)",
+                    "net(email)",
+                    "notify(data_subject)",
+                    "notify(privacy_officer)",
+                    "notify(legal_approver)",
+                    "emit(audit)",
+                },
+            )
+            self.assertEqual(security["sinks"]["net(email)"]["accepts"], ["internal", "pii"])
+            self.assertEqual(security["sinks"]["emit(audit)"]["accepts"], ["internal"])
+            self.assertIn("no pii to emit(audit)", security["guarantees"])
+
+    def test_data_subject_request_policy_requires_internal_at_the_audit_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app dsar_audit_leak
+                  stack nextjs, postgres
+                  entity DataSubject
+                    id: Id
+                    email: Email @pii
+                  entity DataSubjectRequest
+                    id: Id
+                    request_type: String
+                    received_date: Date
+                    due_date: Date
+                    status: String
+                    details: String @pii
+                  policy
+                    labels pii, internal
+                    sink write(requests) accepts pii, internal
+                    sink net(email) accepts pii, internal
+                    sink notify(data_subject) accepts pii, internal
+                    sink notify(privacy_officer) accepts pii, internal
+                    sink notify(legal_approver) accepts pii, internal
+                    sink emit(audit) accepts pii
+                  pattern data_subject_request DataSubjectRequest
+                    entity: DataSubjectRequest
+                    subject: DataSubject
+                    subject_role: data_subject
+                    handler: privacy_officer
+                    approver: legal_approver
+                    request_type: access
+                    network: email
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires ['internal'] at emit(audit)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_data_subject_request_policy_requires_pii_at_the_response_channel(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app dsar_channel_narrow
+                  stack nextjs, postgres
+                  entity DataSubject
+                    id: Id
+                    email: Email @pii
+                  entity DataSubjectRequest
+                    id: Id
+                    request_type: String
+                    received_date: Date
+                    due_date: Date
+                    status: String
+                    details: String @pii
+                  policy
+                    labels pii, internal
+                    sink write(requests) accepts pii, internal
+                    sink net(email) accepts internal
+                    sink notify(data_subject) accepts pii, internal
+                    sink notify(privacy_officer) accepts pii, internal
+                    sink notify(legal_approver) accepts pii, internal
+                    sink emit(audit) accepts internal
+                  pattern data_subject_request DataSubjectRequest
+                    entity: DataSubjectRequest
+                    subject: DataSubject
+                    subject_role: data_subject
+                    handler: privacy_officer
+                    approver: legal_approver
+                    request_type: access
+                    network: email
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("at net(email)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_data_subject_request_requires_the_subject_entity(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app dsar_missing_subject
+                  stack nextjs, postgres
+                  entity DataSubjectRequest
+                    id: Id
+                    request_type: String
+                    received_date: Date
+                    due_date: Date
+                    status: String
+                  pattern data_subject_request DataSubjectRequest
+                    entity: DataSubjectRequest
+                    subject_role: data_subject
+                    handler: privacy_officer
+                    approver: legal_approver
+                    request_type: access
+                    network: email
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires slot 'subject'" in error.message for error in errors),
+            errors,
+        )
+
+    def test_data_subject_request_requires_a_concrete_handler(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app dsar_bad_role
+                  stack nextjs, postgres
+                  entity DataSubject
+                    id: Id
+                  entity DataSubjectRequest
+                    id: Id
+                    request_type: String
+                    received_date: Date
+                    due_date: Date
+                    status: String
+                  pattern data_subject_request DataSubjectRequest
+                    entity: DataSubjectRequest
+                    subject: DataSubject
+                    subject_role: data_subject
+                    handler: *
+                    approver: legal_approver
+                    request_type: access
+                    network: email
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("must name a concrete role" in error.message for error in errors),
+            errors,
+        )
+
+    def test_data_subject_request_rejects_an_unknown_request_type(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app dsar_bad_type
+                  stack nextjs, postgres
+                  entity DataSubject
+                    id: Id
+                  entity DataSubjectRequest
+                    id: Id
+                    request_type: String
+                    received_date: Date
+                    due_date: Date
+                    status: String
+                  pattern data_subject_request DataSubjectRequest
+                    entity: DataSubjectRequest
+                    subject: DataSubject
+                    subject_role: data_subject
+                    handler: privacy_officer
+                    approver: legal_approver
+                    request_type: transfer
+                    network: email
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("must be one of access, delete, rectify" in error.message for error in errors),
             errors,
         )
 
