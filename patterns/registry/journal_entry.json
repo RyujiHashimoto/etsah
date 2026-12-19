@@ -1,0 +1,127 @@
+{
+  "name": "journal_entry",
+  "version": "0.1.0",
+  "intent": "仕訳の起票、承認、転記、取消を契約にし、勘定科目と金額を内部情報として扱い、監査には internal だけを流す",
+  "tags": [
+    "journal",
+    "ledger",
+    "accounting",
+    "double-entry",
+    "finance",
+    "仕訳",
+    "元帳",
+    "会計",
+    "借方",
+    "貸方"
+  ],
+  "slots": {
+    "entity": {
+      "type": "entity",
+      "required": true,
+      "desc": "仕訳ヘッダー"
+    },
+    "line": {
+      "type": "entity",
+      "required": true,
+      "desc": "借方・貸方の明細。省略すると金額の流れが監査できない"
+    },
+    "account": {
+      "type": "entity",
+      "required": true,
+      "desc": "勘定科目"
+    },
+    "requester": {
+      "type": "role",
+      "required": true,
+      "desc": "仕訳を起票するロール"
+    },
+    "approver": {
+      "type": "role",
+      "required": true,
+      "desc": "承認者のロール。* は不可"
+    },
+    "period": {
+      "type": "string",
+      "required": true,
+      "desc": "会計期間。例: 2026-12"
+    },
+    "on_posted": {
+      "type": "hook",
+      "required": false,
+      "desc": "転記後の処理。試算表と財務諸表は別"
+    }
+  },
+  "requires_fields": {
+    "entry_date": "Date",
+    "status": "String",
+    "period": "String"
+  },
+  "bound_roles": ["requester", "approver"],
+  "effects": [
+    "read(accounts)",
+    "read(journals)",
+    "write(journals)",
+    "write(lines)",
+    "notify(approver)",
+    "notify(requester)",
+    "emit(audit)"
+  ],
+  "data_policy": {
+    "labels": ["pii", "internal"],
+    "sources": {
+      "entity": ["pii", "internal"],
+      "line": ["internal"],
+      "account": ["internal"]
+    },
+    "sinks": {
+      "write(journals)": {"accepts": ["pii", "internal"]},
+      "write(lines)": {"accepts": ["internal"]},
+      "notify(approver)": {"accepts": ["pii", "internal"]},
+      "notify(requester)": {"accepts": ["pii", "internal"]},
+      "emit(audit)": {"accepts": ["internal"]}
+    },
+    "rejects": {
+      "net(*)": ["pii"]
+    }
+  },
+  "states": [
+    "draft",
+    "submitted",
+    "approved",
+    "returned",
+    "rejected",
+    "posted",
+    "reversed"
+  ],
+  "transitions": [
+    {"from": "draft", "on": "submit", "to": "submitted", "effect": "notify(approver)"},
+    {"from": "submitted", "on": "approve", "to": "approved", "effect": "emit(audit)"},
+    {"from": "submitted", "on": "return", "to": "returned", "effect": "notify(requester)"},
+    {"from": "submitted", "on": "reject", "to": "rejected", "effect": "notify(requester)"},
+    {"from": "returned", "on": "resubmit", "to": "submitted", "effect": "notify(approver)"},
+    {"from": "approved", "on": "post", "to": "posted", "effect": "write(lines)"},
+    {"from": "posted", "on": "reverse", "to": "reversed", "effect": "emit(audit)"}
+  ],
+  "artifacts": [
+    {"path": "db/schema.sql#journal_entries", "kind": "SQL", "lines": 26, "desc": "accounts, journal_entries, journal_lines, audit_log"},
+    {"path": "api/journals/route.ts", "kind": "API", "lines": 85, "desc": "仕訳の作成・一覧"},
+    {"path": "api/journals/[id]/route.ts", "kind": "API", "lines": 80, "desc": "承認・差し戻し・転記・取消"},
+    {"path": "app/(finance)/journals/[id]/review.tsx", "kind": "UI", "lines": 95, "desc": "仕訳の承認画面"},
+    {"path": "app/(finance)/journals/page.tsx", "kind": "UI", "lines": 80, "desc": "仕訳一覧"},
+    {"path": "lib/journal-entries.ts", "kind": "TS", "lines": 95, "desc": "状態遷移、転記、取消、監査"},
+    {"path": "tests/journal-entries.test.ts", "kind": "TEST", "lines": 100, "desc": "起票・承認・転記・取消のテスト"}
+  ],
+  "examples": ["examples/journal_entry_policy.etsah"],
+  "notes": [
+    "借方合計と貸方合計の一致、勘定科目の妥当性、期間締めは契約層では検査しない。DB制約または実行時統制で行う。",
+    "金額は整数の最小単位（円なら円、ドルならセント）で保存する。浮動小数点は使わない。",
+    "posted は転記済みの記録であり、試算表・財務諸表・税務申告の生成を意味しない。",
+    "承認者と起票者の同一人物検査は実行時統制。契約層ではロールの分離だけを宣言する。"
+  ],
+  "provenance": {
+    "author": "橋元 龍二",
+    "date": "2026-12-19",
+    "extracted_from": ["invoice_payment", "expense_claim", "approval"],
+    "note": "複式簿記の契約層。貸借一致と期間締めは実行時統制。"
+  }
+}

@@ -62,6 +62,7 @@ app shop
 | `expense_claim` | 経費の申請、承認、差し戻し、精算依頼、監査 | entity, applicant, approver |
 | `contract_review` | 契約の法務レビュー、承認、差し戻し、監査 | entity, review, reviewer, owner |
 | `invoice_payment` | 請求書の承認、支払予約、銀行送金、失敗・再試行、監査 | entity, payment, requester, approver, payer, network |
+| `journal_entry` | 仕訳の起票、承認、転記、取消、監査 | entity, line, account, requester, approver, period |
 | `scene` | 選択肢で移動するHTMLの場面 | title, body |
 | `activity_log` | 時系列イベントの追記・表示、テスト | entity, events |
 | `archive` | アーカイブ状態、一覧からの除外、復元 | entity, timestamp |
@@ -131,6 +132,8 @@ cat build/data_policy/security.json
 `contract_review` も `data_policy` を持つ。契約の `pii`/`internal` とレビュー本文の `privileged` は `write(reviews)` と `notify(legal)` に流せるが、所有者への `notify(owner)` は `pii`/`internal` だけ、`emit(audit)` は `internal` だけを受け付ける。`net(*)` は `privileged` と `pii` を拒否する。`examples/contract_review_policy.etsah` をビルドすると `no privileged to emit(audit)`、`no privileged to notify(contract_owner)`、`no privileged to net(*)` が `security.json` の `guarantees` に入る。`privileged` はアプリが付ける分類ラベルであり、法的な秘匿特権の成立を判定しない。
 
 `invoice_payment` も `data_policy` を持つ。請求書の `pii`/`internal` は `write(invoices)` と、承認者・起票者への通知に流せるが、`write(payments)`、`net(network)`、`spend(network)`、`emit(audit)` は `internal` だけを受け付ける。`net(*)` は `pii` を拒否する。`examples/invoice_payment_policy.etsah` をビルドすると `no pii to net(bank)`、`no pii to spend(bank)`、`no pii to write(payments)`、`no pii to emit(audit)`、`no pii to net(*)` が `security.json` の `guarantees` に入る。銀行振込の実行、着金消込、会計仕訳、税区分、承認者と支払実行者の同一人物検査はこのパターンに含めない。
+
+`journal_entry` も `data_policy` を持つ。仕訳ヘッダーの `pii`/`internal` は `write(journals)` と承認者・起票者への通知に流せるが、明細の `write(lines)` と `emit(audit)` は `internal` だけを受け付ける。`net(*)` は `pii` を拒否する。`examples/journal_entry_policy.etsah` をビルドすると `no pii to write(lines)`、`no pii to emit(audit)`、`no pii to net(*)` が `security.json` の `guarantees` に入る。貸借一致、勘定科目の妥当性、期間締め、試算表・財務諸表の生成はこのパターンに含めない。
 
 `timesheet` も `data_policy` を持つ。スタッフの `pii` と勤怠の `internal` は `write(timesheets)`、承認者への `notify(client_manager)`、本人への `notify(staff)` に流せるが、`emit(audit)` は `internal` だけを受け付ける。`examples/timesheet_policy.etsah` をビルドすると `no pii to emit(audit)` が `security.json` の `guarantees` に入る。
 
