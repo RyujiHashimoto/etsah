@@ -1,0 +1,38 @@
+# NDA（情報フロー）: 契約本文の confidential は法務と相手方にだけ流す。
+# 事業オーナーには状態と連絡先の pii/internal だけを通知し、監査は internal のみ。
+# 電子署名と法的効力の判定はこのパターンに含めない。
+app nda_flow
+  stack nextjs, postgres
+  freedom guided
+
+  entity Counterparty
+    id: Id
+    name: String @internal
+    contact_name: String @pii
+    contact_email: Email @pii
+
+  entity NDA
+    id: Id
+    counterparty: Counterparty
+    title: String @internal
+    scope: String @confidential
+    terms: String @confidential
+    effective_date: Date @internal
+    expiry_date: Date @internal
+    status: String @internal
+
+  policy
+    labels pii, internal, confidential
+    sink write(ndas) accepts confidential, pii, internal
+    sink notify(legal_reviewer) accepts confidential, pii, internal
+    sink notify(counterparty_contact) accepts confidential, pii, internal
+    sink notify(business_owner) accepts pii, internal
+    sink emit(audit) accepts internal
+
+  pattern nda NDA
+    entity: NDA
+    counterparty: counterparty_contact
+    owner: business_owner
+    approver: legal_reviewer
+    term_months: 24
+    disclosure_scope: mutual

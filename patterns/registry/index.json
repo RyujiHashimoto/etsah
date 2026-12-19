@@ -1172,6 +1172,90 @@
       "path": "registry/matching.json"
     },
     {
+      "name": "nda",
+      "version": "0.1.0",
+      "intent": "NDAの起票、法務レビュー、送付、締結、発効、失効、終了を契約にし、秘密情報を法務と当事者に限定する",
+      "tags": [
+        "nda",
+        "legal",
+        "contract",
+        "confidentiality",
+        "compliance",
+        "秘密保持",
+        "契約",
+        "法務",
+        "開示"
+      ],
+      "slots": {
+        "entity": {
+          "required": true,
+          "desc": "NDAエンティティ"
+        },
+        "counterparty": {
+          "required": true,
+          "desc": "NDAを締結する相手方のロール。* は不可"
+        },
+        "owner": {
+          "required": true,
+          "desc": "NDAを依頼する事業オーナーのロール"
+        },
+        "approver": {
+          "required": true,
+          "desc": "法務レビュアーのロール。* は不可"
+        },
+        "term_months": {
+          "required": true,
+          "desc": "秘密保持期間（月）。法定値ではなく契約設定値"
+        },
+        "disclosure_scope": {
+          "required": true,
+          "desc": "相互NDAか片務NDAか"
+        },
+        "on_signed": {
+          "required": false,
+          "desc": "締結後の処理。電子署名と契約管理は別"
+        }
+      },
+      "states": [
+        "draft",
+        "in_review",
+        "returned",
+        "rejected",
+        "sent",
+        "signed",
+        "active",
+        "expired",
+        "terminated",
+        "declined"
+      ],
+      "effects": [
+        "read(ndas)",
+        "write(ndas)",
+        "notify(counterparty)",
+        "notify(owner)",
+        "notify(approver)",
+        "emit(audit)"
+      ],
+      "examples": [
+        "examples/nda_policy.etsah"
+      ],
+      "path": "registry/nda.json",
+      "data_policy": {
+        "labels": [
+          "confidential",
+          "internal",
+          "pii"
+        ],
+        "sinks": [
+          "emit(audit)",
+          "notify(approver)",
+          "notify(counterparty)",
+          "notify(owner)",
+          "write(ndas)"
+        ]
+      }
+    },
+    {
       "name": "notify",
       "version": "0.3.0",
       "intent": "メールやSlackで通知を送り、テンプレートと再送を管理する",
