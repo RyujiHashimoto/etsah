@@ -64,6 +64,7 @@ app shop
 | `invoice_payment` | 請求書の承認、支払予約、銀行送金、失敗・再試行、監査 | entity, payment, requester, approver, payer, network |
 | `journal_entry` | 仕訳の起票、承認、転記、取消、監査 | entity, line, account, requester, approver, period |
 | `nda` | NDAの起票、法務レビュー、送付、締結、失効、監査 | entity, counterparty, owner, approver, term_months, disclosure_scope |
+| `legal_hold` | リーガルホールドの発行、対象レコードの凍結、解除、監査 | entity, record, custodian, approver, matter |
 | `scene` | 選択肢で移動するHTMLの場面 | title, body |
 | `activity_log` | 時系列イベントの追記・表示、テスト | entity, events |
 | `archive` | アーカイブ状態、一覧からの除外、復元 | entity, timestamp |
@@ -137,6 +138,8 @@ cat build/data_policy/security.json
 `journal_entry` も `data_policy` を持つ。仕訳ヘッダーの `pii`/`internal` は `write(journals)` と承認者・起票者への通知に流せるが、明細の `write(lines)` と `emit(audit)` は `internal` だけを受け付ける。`net(*)` は `pii` を拒否する。`examples/journal_entry_policy.etsah` をビルドすると `no pii to write(lines)`、`no pii to emit(audit)`、`no pii to net(*)` が `security.json` の `guarantees` に入る。貸借一致、勘定科目の妥当性、期間締め、試算表・財務諸表の生成はこのパターンに含めない。
 
 `nda` も `data_policy` を持つ。NDA本文の `confidential` と連絡先の `pii` は `write(ndas)`、法務レビュアー、相手方への通知に流せるが、事業オーナーへの `notify(owner)` は `pii`/`internal` だけ、`emit(audit)` は `internal` だけを受け付ける。`net(*)` は `confidential` と `pii` を拒否する。`examples/nda_policy.etsah` をビルドすると `no confidential to notify(business_owner)`、`no confidential to emit(audit)`、`no confidential to net(*)`、`no pii to emit(audit)`、`no pii to net(*)` が `security.json` の `guarantees` に入る。電子署名、契約締結の法的効力、開示範囲の実質的な妥当性はこのパターンに含めない。
+
+`legal_hold` も `data_policy` を持つ。案件メモの `privileged` と対象レコードの `pii` は `write(holds)` と法務レビュアーへの通知に流せるが、カストディアンへの `notify(custodian)` は `pii`/`internal` だけ、`emit(audit)` は `internal` だけを受け付ける。`net(*)` は `privileged` と `pii` を拒否する。`examples/legal_hold_policy.etsah` をビルドすると `no privileged to write(records)`、`no privileged to notify(records_custodian)`、`no privileged to emit(audit)`、`no privileged to net(*)`、`no pii to emit(audit)`、`no pii to net(*)` が `security.json` の `guarantees` に入る。削除の実行阻止、WORM保存、復元、法的な保全義務の成立判定はこのパターンに含めない。
 
 `timesheet` も `data_policy` を持つ。スタッフの `pii` と勤怠の `internal` は `write(timesheets)`、承認者への `notify(client_manager)`、本人への `notify(staff)` に流せるが、`emit(audit)` は `internal` だけを受け付ける。`examples/timesheet_policy.etsah` をビルドすると `no pii to emit(audit)` が `security.json` の `guarantees` に入る。
 

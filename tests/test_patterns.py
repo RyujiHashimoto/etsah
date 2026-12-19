@@ -154,6 +154,7 @@ class TestSlots(unittest.TestCase):
             "invoice_payment": {"entity", "payment", "requester", "approver", "payer", "network"},
             "journal_entry": {"entity", "line", "account", "requester", "approver", "period"},
             "nda": {"entity", "counterparty", "owner", "approver", "term_months", "disclosure_scope"},
+            "legal_hold": {"entity", "record", "custodian", "approver", "matter"},
             "scene": {"title", "body"},
             "activity_log": {"entity", "events"},
             "archive": {"entity", "timestamp"},

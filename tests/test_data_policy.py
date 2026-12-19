@@ -1136,6 +1136,7 @@ class TestSecurityJson(unittest.TestCase):
             "invoice_payment",
             "journal_entry",
             "nda",
+            "legal_hold",
         ):
             self.assertIsNotNone(registry[name].data_policy, name)
             self.assertEqual(validate_manifest(registry[name]), [], name)
@@ -1991,6 +1992,196 @@ class TestSecurityJson(unittest.TestCase):
         errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
         self.assertTrue(
             any("slot term_months must be a non-negative integer" in error.message for error in errors),
+            errors,
+        )
+
+    def test_legal_hold_policy_keeps_privileged_out_of_custodian_and_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            code = _quiet(
+                etsahc.cmd_build,
+                argparse.Namespace(
+                    file=str(PATTERNS / "examples" / "legal_hold_policy.etsah"),
+                    registry=str(DEFAULT_REGISTRY),
+                    out=str(out),
+                ),
+            )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertTrue(security["complete"])
+            self.assertEqual(
+                set(security["flows"][0]["sinks"]),
+                {
+                    "write(records)",
+                    "write(holds)",
+                    "notify(records_custodian)",
+                    "notify(legal_approver)",
+                    "emit(audit)",
+                },
+            )
+            self.assertEqual(
+                security["sinks"]["notify(records_custodian)"]["accepts"],
+                ["internal", "pii"],
+            )
+            self.assertEqual(security["sinks"]["emit(audit)"]["accepts"], ["internal"])
+            self.assertIn("no privileged to write(records)", security["guarantees"])
+            self.assertIn("no privileged to notify(records_custodian)", security["guarantees"])
+            self.assertIn("no privileged to emit(audit)", security["guarantees"])
+            self.assertIn("no privileged to net(*)", security["guarantees"])
+            self.assertIn("no pii to emit(audit)", security["guarantees"])
+            self.assertIn("no pii to net(*)", security["guarantees"])
+
+    def test_legal_hold_policy_requires_internal_at_the_audit_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app legal_hold_audit_leak
+                  stack nextjs, postgres
+                  entity Record
+                    id: Id
+                    subject: String @pii
+                  entity LegalHold
+                    id: Id
+                    matter: String
+                    issued_date: Date
+                    status: String
+                    notes: String @privileged
+                  policy
+                    labels pii, internal, privileged
+                    sink write(records) accepts pii, internal
+                    sink write(holds) accepts privileged, pii, internal
+                    sink notify(records_custodian) accepts pii, internal
+                    sink notify(legal_approver) accepts privileged, pii, internal
+                    sink emit(audit) accepts privileged
+                  pattern legal_hold LegalHold
+                    entity: LegalHold
+                    record: Record
+                    custodian: records_custodian
+                    approver: legal_approver
+                    matter: litigation_2026
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires ['internal'] at emit(audit)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_legal_hold_policy_requires_pii_at_the_custodian_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app legal_hold_custodian_leak
+                  stack nextjs, postgres
+                  entity Record
+                    id: Id
+                    subject: String @pii
+                  entity LegalHold
+                    id: Id
+                    matter: String
+                    issued_date: Date
+                    status: String
+                    notes: String @privileged
+                  policy
+                    labels pii, internal, privileged
+                    sink write(records) accepts pii, internal
+                    sink write(holds) accepts privileged, pii, internal
+                    sink notify(records_custodian) accepts internal
+                    sink notify(legal_approver) accepts privileged, pii, internal
+                    sink emit(audit) accepts internal
+                  pattern legal_hold LegalHold
+                    entity: LegalHold
+                    record: Record
+                    custodian: records_custodian
+                    approver: legal_approver
+                    matter: litigation_2026
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("at notify(records_custodian)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_legal_hold_requires_the_record_entity(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app legal_hold_missing_record
+                  stack nextjs, postgres
+                  entity LegalHold
+                    id: Id
+                    matter: String
+                    issued_date: Date
+                    status: String
+                  pattern legal_hold LegalHold
+                    entity: LegalHold
+                    custodian: records_custodian
+                    approver: legal_approver
+                    matter: litigation_2026
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires slot 'record'" in error.message for error in errors),
+            errors,
+        )
+
+    def test_legal_hold_requires_a_concrete_custodian(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app legal_hold_bad_role
+                  stack nextjs, postgres
+                  entity Record
+                    id: Id
+                  entity LegalHold
+                    id: Id
+                    matter: String
+                    issued_date: Date
+                    status: String
+                  pattern legal_hold LegalHold
+                    entity: LegalHold
+                    record: Record
+                    custodian: *
+                    approver: legal_approver
+                    matter: litigation_2026
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("must name a concrete role" in error.message for error in errors),
+            errors,
+        )
+
+    def test_legal_hold_requires_the_matter_field(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app legal_hold_missing_matter
+                  stack nextjs, postgres
+                  entity Record
+                    id: Id
+                  entity LegalHold
+                    id: Id
+                    issued_date: Date
+                    status: String
+                  pattern legal_hold LegalHold
+                    entity: LegalHold
+                    record: Record
+                    custodian: records_custodian
+                    approver: legal_approver
+                    matter: litigation_2026
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("needs a `matter` field" in error.message for error in errors),
             errors,
         )
 

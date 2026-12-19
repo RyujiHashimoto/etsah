@@ -1,0 +1,36 @@
+# リーガルホールド（情報フロー）: 案件メモの privileged は法務だけに流す。
+# 対象レコードの pii はカストディアンと保存に必要だが、監査は internal のみ。
+# 削除の実行阻止、WORM保存、復元はこのパターンに含めない。
+app legal_hold_flow
+  stack nextjs, postgres
+  freedom guided
+
+  entity Record
+    id: Id
+    subject: String @pii
+    record_type: String @internal
+    status: String @internal
+
+  entity LegalHold
+    id: Id
+    matter: String @internal
+    scope: String @internal
+    notes: String @privileged
+    issued_date: Date @internal
+    released_date: Date @internal
+    status: String @internal
+
+  policy
+    labels pii, internal, privileged
+    sink write(records) accepts pii, internal
+    sink write(holds) accepts privileged, pii, internal
+    sink notify(records_custodian) accepts pii, internal
+    sink notify(legal_approver) accepts privileged, pii, internal
+    sink emit(audit) accepts internal
+
+  pattern legal_hold LegalHold
+    entity: LegalHold
+    record: Record
+    custodian: records_custodian
+    approver: legal_approver
+    matter: litigation_2026
