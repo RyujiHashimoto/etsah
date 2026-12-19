@@ -1135,6 +1135,7 @@ class TestSecurityJson(unittest.TestCase):
             "contract_review",
             "invoice_payment",
             "journal_entry",
+            "nda",
         ):
             self.assertIsNotNone(registry[name].data_policy, name)
             self.assertEqual(validate_manifest(registry[name]), [], name)
@@ -1794,6 +1795,202 @@ class TestSecurityJson(unittest.TestCase):
         errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
         self.assertTrue(
             any("needs a `period` field" in error.message for error in errors),
+            errors,
+        )
+
+    def test_nda_policy_keeps_confidential_out_of_owner_and_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            code = _quiet(
+                etsahc.cmd_build,
+                argparse.Namespace(
+                    file=str(PATTERNS / "examples" / "nda_policy.etsah"),
+                    registry=str(DEFAULT_REGISTRY),
+                    out=str(out),
+                ),
+            )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertTrue(security["complete"])
+            self.assertEqual(
+                set(security["flows"][0]["sinks"]),
+                {
+                    "write(ndas)",
+                    "notify(legal_reviewer)",
+                    "notify(counterparty_contact)",
+                    "notify(business_owner)",
+                    "emit(audit)",
+                },
+            )
+            self.assertEqual(
+                security["sinks"]["notify(business_owner)"]["accepts"],
+                ["internal", "pii"],
+            )
+            self.assertEqual(security["sinks"]["emit(audit)"]["accepts"], ["internal"])
+            self.assertIn("no confidential to notify(business_owner)", security["guarantees"])
+            self.assertIn("no confidential to emit(audit)", security["guarantees"])
+            self.assertIn("no confidential to net(*)", security["guarantees"])
+            self.assertIn("no pii to emit(audit)", security["guarantees"])
+            self.assertIn("no pii to net(*)", security["guarantees"])
+
+    def test_nda_policy_requires_pii_at_the_owner_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app nda_owner_leak
+                  stack nextjs, postgres
+                  entity Counterparty
+                    id: Id
+                    contact_email: String @pii
+                  entity NDA
+                    id: Id
+                    status: String
+                    effective_date: Date
+                    expiry_date: Date
+                    scope: String
+                    terms: String @confidential
+                  policy
+                    labels pii, internal, confidential
+                    sink write(ndas) accepts confidential, pii, internal
+                    sink notify(legal_reviewer) accepts confidential, pii, internal
+                    sink notify(counterparty_contact) accepts confidential, pii, internal
+                    sink notify(business_owner) accepts internal
+                    sink emit(audit) accepts internal
+                  pattern nda NDA
+                    entity: NDA
+                    counterparty: counterparty_contact
+                    owner: business_owner
+                    approver: legal_reviewer
+                    term_months: 24
+                    disclosure_scope: mutual
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("at notify(business_owner)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_nda_policy_requires_internal_at_the_audit_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app nda_audit_leak
+                  stack nextjs, postgres
+                  entity Counterparty
+                    id: Id
+                    contact_email: String @pii
+                  entity NDA
+                    id: Id
+                    status: String
+                    effective_date: Date
+                    expiry_date: Date
+                    scope: String
+                    terms: String @confidential
+                  policy
+                    labels pii, internal, confidential
+                    sink write(ndas) accepts confidential, pii, internal
+                    sink notify(legal_reviewer) accepts confidential, pii, internal
+                    sink notify(counterparty_contact) accepts confidential, pii, internal
+                    sink notify(business_owner) accepts pii, internal
+                    sink emit(audit) accepts confidential
+                  pattern nda NDA
+                    entity: NDA
+                    counterparty: counterparty_contact
+                    owner: business_owner
+                    approver: legal_reviewer
+                    term_months: 24
+                    disclosure_scope: mutual
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires ['internal'] at emit(audit)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_nda_requires_the_counterparty_role(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app nda_missing_counterparty
+                  stack nextjs, postgres
+                  entity NDA
+                    id: Id
+                    status: String
+                    effective_date: Date
+                    expiry_date: Date
+                    scope: String
+                  pattern nda NDA
+                    entity: NDA
+                    owner: business_owner
+                    approver: legal_reviewer
+                    term_months: 24
+                    disclosure_scope: mutual
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires slot 'counterparty'" in error.message for error in errors),
+            errors,
+        )
+
+    def test_nda_requires_a_concrete_approver(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app nda_bad_role
+                  stack nextjs, postgres
+                  entity NDA
+                    id: Id
+                    status: String
+                    effective_date: Date
+                    expiry_date: Date
+                    scope: String
+                  pattern nda NDA
+                    entity: NDA
+                    counterparty: counterparty_contact
+                    owner: business_owner
+                    approver: *
+                    term_months: 24
+                    disclosure_scope: mutual
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("must name a concrete role" in error.message for error in errors),
+            errors,
+        )
+
+    def test_nda_rejects_a_negative_term(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app nda_negative_term
+                  stack nextjs, postgres
+                  entity NDA
+                    id: Id
+                    status: String
+                    effective_date: Date
+                    expiry_date: Date
+                    scope: String
+                  pattern nda NDA
+                    entity: NDA
+                    counterparty: counterparty_contact
+                    owner: business_owner
+                    approver: legal_reviewer
+                    term_months: -1
+                    disclosure_scope: mutual
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("slot term_months must be a non-negative integer" in error.message for error in errors),
             errors,
         )
 

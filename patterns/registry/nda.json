@@ -1,0 +1,131 @@
+{
+  "name": "nda",
+  "version": "0.1.0",
+  "intent": "NDAの起票、法務レビュー、送付、締結、発効、失効、終了を契約にし、秘密情報を法務と当事者に限定する",
+  "tags": [
+    "nda",
+    "legal",
+    "contract",
+    "confidentiality",
+    "compliance",
+    "秘密保持",
+    "契約",
+    "法務",
+    "開示"
+  ],
+  "slots": {
+    "entity": {
+      "type": "entity",
+      "required": true,
+      "desc": "NDAエンティティ"
+    },
+    "counterparty": {
+      "type": "role",
+      "required": true,
+      "desc": "NDAを締結する相手方のロール。* は不可"
+    },
+    "owner": {
+      "type": "role",
+      "required": true,
+      "desc": "NDAを依頼する事業オーナーのロール"
+    },
+    "approver": {
+      "type": "role",
+      "required": true,
+      "desc": "法務レビュアーのロール。* は不可"
+    },
+    "term_months": {
+      "type": "count",
+      "required": true,
+      "desc": "秘密保持期間（月）。法定値ではなく契約設定値"
+    },
+    "disclosure_scope": {
+      "type": "enum",
+      "values": ["mutual", "one_way"],
+      "required": true,
+      "desc": "相互NDAか片務NDAか"
+    },
+    "on_signed": {
+      "type": "hook",
+      "required": false,
+      "desc": "締結後の処理。電子署名と契約管理は別"
+    }
+  },
+  "requires_fields": {
+    "status": "String",
+    "effective_date": "Date",
+    "expiry_date": "Date",
+    "scope": "String"
+  },
+  "bound_roles": ["counterparty", "owner", "approver"],
+  "effects": [
+    "read(ndas)",
+    "write(ndas)",
+    "notify(counterparty)",
+    "notify(owner)",
+    "notify(approver)",
+    "emit(audit)"
+  ],
+  "data_policy": {
+    "labels": ["pii", "internal", "confidential"],
+    "sources": {
+      "entity": ["pii", "internal", "confidential"]
+    },
+    "sinks": {
+      "write(ndas)": {"accepts": ["confidential", "pii", "internal"]},
+      "notify(counterparty)": {"accepts": ["confidential", "pii", "internal"]},
+      "notify(owner)": {"accepts": ["pii", "internal"]},
+      "notify(approver)": {"accepts": ["confidential", "pii", "internal"]},
+      "emit(audit)": {"accepts": ["internal"]}
+    },
+    "rejects": {
+      "net(*)": ["confidential", "pii"]
+    }
+  },
+  "states": [
+    "draft",
+    "in_review",
+    "returned",
+    "rejected",
+    "sent",
+    "signed",
+    "active",
+    "expired",
+    "terminated",
+    "declined"
+  ],
+  "transitions": [
+    {"from": "draft", "on": "submit", "to": "in_review", "effect": "notify(approver)"},
+    {"from": "in_review", "on": "approve", "to": "sent", "effect": "notify(counterparty)"},
+    {"from": "in_review", "on": "return", "to": "returned", "effect": "notify(owner)"},
+    {"from": "in_review", "on": "reject", "to": "rejected", "effect": "notify(owner)"},
+    {"from": "returned", "on": "resubmit", "to": "in_review", "effect": "notify(approver)"},
+    {"from": "sent", "on": "sign", "to": "signed", "effect": "emit(audit)"},
+    {"from": "sent", "on": "decline", "to": "declined", "effect": "notify(owner)"},
+    {"from": "signed", "on": "activate", "to": "active", "effect": "notify(owner)"},
+    {"from": "active", "on": "expire", "to": "expired", "effect": "emit(audit)"},
+    {"from": "active", "on": "terminate", "to": "terminated", "effect": "notify(owner)"}
+  ],
+  "artifacts": [
+    {"path": "db/schema.sql#ndas", "kind": "SQL", "lines": 24, "desc": "ndas, nda_parties, nda_events, audit_log"},
+    {"path": "api/ndas/route.ts", "kind": "API", "lines": 85, "desc": "NDAの作成・一覧"},
+    {"path": "api/ndas/[id]/route.ts", "kind": "API", "lines": 85, "desc": "レビュー・送付・締結・失効"},
+    {"path": "app/(legal)/ndas/[id]/review.tsx", "kind": "UI", "lines": 95, "desc": "法務レビュー画面"},
+    {"path": "app/(owner)/ndas/page.tsx", "kind": "UI", "lines": 75, "desc": "事業オーナー向け一覧"},
+    {"path": "lib/ndas.ts", "kind": "TS", "lines": 90, "desc": "状態遷移、共有、監査"},
+    {"path": "tests/ndas.test.ts", "kind": "TEST", "lines": 95, "desc": "レビュー・締結・失効のテスト"}
+  ],
+  "examples": ["examples/nda_policy.etsah"],
+  "notes": [
+    "秘密保持期間は契約設定値であり、法定の期間を言語に埋め込まない。",
+    "電子署名、契約締結の法的効力、開示範囲の実質的な妥当性は判定しない。",
+    "秘密情報のラベル confidential はアプリが付ける分類であり、法的な秘密情報の成立を判定しない。",
+    "期限切れ・終了後も保存期間とリーガルホールドの確認が必要である。"
+  ],
+  "provenance": {
+    "author": "橋元 龍二",
+    "date": "2026-12-19",
+    "extracted_from": ["contract_review", "approval", "invoice_payment"],
+    "note": "NDAの契約層。電子署名と法的判断は別。"
+  }
+}
