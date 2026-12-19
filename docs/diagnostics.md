@@ -1,5 +1,7 @@
 # Diagnostic codes
 
+[日本語](diagnostics.ja.md)
+
 This page lists the diagnostic codes the checkers already emit. It does not change checker behavior. If a sentence here and [SPEC.md](../SPEC.md) disagree, `SPEC.md` wins.
 
 The contract checker is `etsah.py`. The pattern checker is `patterns/etsahc.py`. `E-DUP`, `E-TYPE`, and `E-POLICY` are emitted by both, so each of those codes has one row.
