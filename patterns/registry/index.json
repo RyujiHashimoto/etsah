@@ -1129,6 +1129,84 @@
       "path": "registry/labels.json"
     },
     {
+      "name": "legal_hold",
+      "version": "0.1.0",
+      "intent": "訴訟・調査対象のレコードにリーガルホールドを発行し、解除まで削除禁止の統制に接続する",
+      "tags": [
+        "legal",
+        "hold",
+        "litigation",
+        "preservation",
+        "compliance",
+        "リーガルホールド",
+        "訴訟",
+        "保全",
+        "削除禁止",
+        "法務"
+      ],
+      "slots": {
+        "entity": {
+          "required": true,
+          "desc": "リーガルホールドエンティティ"
+        },
+        "record": {
+          "required": true,
+          "desc": "保全対象のレコード。省略すると削除禁止の対象が監査できない"
+        },
+        "custodian": {
+          "required": true,
+          "desc": "対象レコードを管理するカストディアンのロール。* は不可"
+        },
+        "approver": {
+          "required": true,
+          "desc": "ホールドの発行・解除を承認する法務ロール。* は不可"
+        },
+        "matter": {
+          "required": true,
+          "desc": "対象案件の識別子。例: litigation_2026"
+        },
+        "on_release": {
+          "required": false,
+          "desc": "解除後の処理。保存期間と復元は別"
+        }
+      },
+      "states": [
+        "draft",
+        "issued",
+        "active",
+        "released",
+        "closed",
+        "cancelled"
+      ],
+      "effects": [
+        "read(records)",
+        "read(holds)",
+        "write(records)",
+        "write(holds)",
+        "notify(custodian)",
+        "notify(approver)",
+        "emit(audit)"
+      ],
+      "examples": [
+        "examples/legal_hold_policy.etsah"
+      ],
+      "path": "registry/legal_hold.json",
+      "data_policy": {
+        "labels": [
+          "internal",
+          "pii",
+          "privileged"
+        ],
+        "sinks": [
+          "emit(audit)",
+          "notify(approver)",
+          "notify(custodian)",
+          "write(holds)",
+          "write(records)"
+        ]
+      }
+    },
+    {
       "name": "matching",
       "version": "0.1.0",
       "intent": "スタッフのスキル欄と案件の必須スキル欄を結び、候補一覧の器を作る",

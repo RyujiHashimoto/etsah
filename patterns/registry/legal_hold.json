@@ -1,0 +1,117 @@
+{
+  "name": "legal_hold",
+  "version": "0.1.0",
+  "intent": "訴訟・調査対象のレコードにリーガルホールドを発行し、解除まで削除禁止の統制に接続する",
+  "tags": [
+    "legal",
+    "hold",
+    "litigation",
+    "preservation",
+    "compliance",
+    "リーガルホールド",
+    "訴訟",
+    "保全",
+    "削除禁止",
+    "法務"
+  ],
+  "slots": {
+    "entity": {
+      "type": "entity",
+      "required": true,
+      "desc": "リーガルホールドエンティティ"
+    },
+    "record": {
+      "type": "entity",
+      "required": true,
+      "desc": "保全対象のレコード。省略すると削除禁止の対象が監査できない"
+    },
+    "custodian": {
+      "type": "role",
+      "required": true,
+      "desc": "対象レコードを管理するカストディアンのロール。* は不可"
+    },
+    "approver": {
+      "type": "role",
+      "required": true,
+      "desc": "ホールドの発行・解除を承認する法務ロール。* は不可"
+    },
+    "matter": {
+      "type": "string",
+      "required": true,
+      "desc": "対象案件の識別子。例: litigation_2026"
+    },
+    "on_release": {
+      "type": "hook",
+      "required": false,
+      "desc": "解除後の処理。保存期間と復元は別"
+    }
+  },
+  "requires_fields": {
+    "status": "String",
+    "issued_date": "Date",
+    "matter": "String"
+  },
+  "bound_roles": ["custodian", "approver"],
+  "effects": [
+    "read(records)",
+    "read(holds)",
+    "write(records)",
+    "write(holds)",
+    "notify(custodian)",
+    "notify(approver)",
+    "emit(audit)"
+  ],
+  "data_policy": {
+    "labels": ["pii", "internal", "privileged"],
+    "sources": {
+      "entity": ["pii", "internal", "privileged"],
+      "record": ["pii", "internal"]
+    },
+    "sinks": {
+      "write(records)": {"accepts": ["pii", "internal"]},
+      "write(holds)": {"accepts": ["privileged", "pii", "internal"]},
+      "notify(custodian)": {"accepts": ["pii", "internal"]},
+      "notify(approver)": {"accepts": ["privileged", "pii", "internal"]},
+      "emit(audit)": {"accepts": ["internal"]}
+    },
+    "rejects": {
+      "net(*)": ["privileged", "pii"]
+    }
+  },
+  "states": [
+    "draft",
+    "issued",
+    "active",
+    "released",
+    "closed",
+    "cancelled"
+  ],
+  "transitions": [
+    {"from": "draft", "on": "issue", "to": "issued", "effect": "notify(custodian)"},
+    {"from": "issued", "on": "activate", "to": "active", "effect": "emit(audit)"},
+    {"from": "issued", "on": "cancel", "to": "cancelled", "effect": "notify(approver)"},
+    {"from": "active", "on": "release", "to": "released", "effect": "notify(approver)"},
+    {"from": "released", "on": "close", "to": "closed", "effect": "emit(audit)"}
+  ],
+  "artifacts": [
+    {"path": "db/schema.sql#legal_holds", "kind": "SQL", "lines": 24, "desc": "legal_holds, hold_records, record_status, audit_log"},
+    {"path": "api/legal-holds/route.ts", "kind": "API", "lines": 85, "desc": "ホールドの発行・一覧"},
+    {"path": "api/legal-holds/[id]/route.ts", "kind": "API", "lines": 80, "desc": "有効化・解除・終了"},
+    {"path": "app/(legal)/holds/[id]/page.tsx", "kind": "UI", "lines": 90, "desc": "ホールドの詳細と対象レコード"},
+    {"path": "lib/legal-holds.ts", "kind": "TS", "lines": 90, "desc": "状態遷移、対象レコードの凍結、監査"},
+    {"path": "tests/legal-holds.test.ts", "kind": "TEST", "lines": 95, "desc": "発行・解除・監査のテスト"}
+  ],
+  "examples": ["examples/legal_hold_policy.etsah"],
+  "notes": [
+    "このパターンは削除を実行時に阻止しない。DBの削除禁止、WORM保存、バックアップの保持はアプリ側の統制が必要である。",
+    "対象レコードの特定、範囲の妥当性、法的な保全義務の成立は判定しない。",
+    "解除後も保存期間、監査証跡、復元手順の確認が必要である。",
+    "privileged はアプリが付ける分類ラベルであり、法的な秘匿特権の成立を判定しない。"
+  ],
+  "provenance": {
+    "author": "橋元 龍二",
+    "date": "2026-12-19",
+    "extracted_from": ["contract_review", "archive", "approval"],
+    "note": "リーガルホールドの契約層。削除禁止の実行は別。"
+  }
+}
