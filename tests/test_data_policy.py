@@ -1138,6 +1138,7 @@ class TestSecurityJson(unittest.TestCase):
             "nda",
             "legal_hold",
             "data_subject_request",
+            "tax_filing",
         ):
             self.assertIsNotNone(registry[name].data_policy, name)
             self.assertEqual(validate_manifest(registry[name]), [], name)
@@ -2384,6 +2385,280 @@ class TestSecurityJson(unittest.TestCase):
         errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
         self.assertTrue(
             any("must be one of access, delete, rectify" in error.message for error in errors),
+            errors,
+        )
+
+    def test_tax_filing_policy_keeps_pii_out_of_schedules_and_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            code = _quiet(
+                etsahc.cmd_build,
+                argparse.Namespace(
+                    file=str(PATTERNS / "examples" / "tax_filing_policy.etsah"),
+                    registry=str(DEFAULT_REGISTRY),
+                    out=str(out),
+                ),
+            )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertTrue(security["complete"])
+            self.assertEqual(
+                set(security["flows"][0]["sinks"]),
+                {
+                    "write(filings)",
+                    "write(schedules)",
+                    "net(tax_authority)",
+                    "notify(tax_accountant)",
+                    "notify(tax_manager)",
+                    "emit(audit)",
+                },
+            )
+            self.assertEqual(security["sinks"]["write(schedules)"]["accepts"], ["internal"])
+            self.assertEqual(security["sinks"]["emit(audit)"]["accepts"], ["internal"])
+            self.assertEqual(
+                security["sinks"]["net(tax_authority)"]["accepts"],
+                ["internal", "pii"],
+            )
+            self.assertIn("no pii to write(schedules)", security["guarantees"])
+            self.assertIn("no pii to emit(audit)", security["guarantees"])
+            self.assertNotIn("no pii to net(*)", security["guarantees"])
+
+    def test_tax_filing_policy_requires_internal_at_the_schedule_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app tax_filing_schedule_leak
+                  stack nextjs, postgres
+                  entity TaxAuthority
+                    id: Id
+                    name: String @internal
+                  entity TaxFiling
+                    id: Id
+                    period: String
+                    tax_type: String
+                    amount_due: Money
+                    due_date: Date
+                    taxpayer_name: String @pii
+                    status: String
+                  entity TaxSchedule
+                    id: Id
+                    line_no: Int @internal
+                  policy
+                    labels pii, internal
+                    sink write(filings) accepts pii, internal
+                    sink write(schedules) accepts pii
+                    sink net(tax_authority) accepts pii, internal
+                    sink notify(tax_accountant) accepts pii, internal
+                    sink notify(tax_manager) accepts pii, internal
+                    sink emit(audit) accepts internal
+                  pattern tax_filing TaxFiling
+                    entity: TaxFiling
+                    schedule: TaxSchedule
+                    authority: TaxAuthority
+                    preparer: tax_accountant
+                    approver: tax_manager
+                    tax_type: corporate_income
+                    period: 2026
+                    network: tax_authority
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("at write(schedules)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_tax_filing_policy_requires_internal_at_the_audit_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app tax_filing_audit_leak
+                  stack nextjs, postgres
+                  entity TaxAuthority
+                    id: Id
+                    name: String @internal
+                  entity TaxFiling
+                    id: Id
+                    period: String
+                    tax_type: String
+                    amount_due: Money
+                    due_date: Date
+                    taxpayer_name: String @pii
+                    status: String
+                  entity TaxSchedule
+                    id: Id
+                    line_no: Int @internal
+                  policy
+                    labels pii, internal
+                    sink write(filings) accepts pii, internal
+                    sink write(schedules) accepts internal
+                    sink net(tax_authority) accepts pii, internal
+                    sink notify(tax_accountant) accepts pii, internal
+                    sink notify(tax_manager) accepts pii, internal
+                    sink emit(audit) accepts pii
+                  pattern tax_filing TaxFiling
+                    entity: TaxFiling
+                    schedule: TaxSchedule
+                    authority: TaxAuthority
+                    preparer: tax_accountant
+                    approver: tax_manager
+                    tax_type: corporate_income
+                    period: 2026
+                    network: tax_authority
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("at emit(audit)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_tax_filing_policy_requires_pii_at_the_authority_channel(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app tax_filing_channel_narrow
+                  stack nextjs, postgres
+                  entity TaxAuthority
+                    id: Id
+                    name: String @internal
+                  entity TaxFiling
+                    id: Id
+                    period: String
+                    tax_type: String
+                    amount_due: Money
+                    due_date: Date
+                    taxpayer_name: String @pii
+                    status: String
+                  entity TaxSchedule
+                    id: Id
+                    line_no: Int @internal
+                  policy
+                    labels pii, internal
+                    sink write(filings) accepts pii, internal
+                    sink write(schedules) accepts internal
+                    sink net(tax_authority) accepts internal
+                    sink notify(tax_accountant) accepts pii, internal
+                    sink notify(tax_manager) accepts pii, internal
+                    sink emit(audit) accepts internal
+                  pattern tax_filing TaxFiling
+                    entity: TaxFiling
+                    schedule: TaxSchedule
+                    authority: TaxAuthority
+                    preparer: tax_accountant
+                    approver: tax_manager
+                    tax_type: corporate_income
+                    period: 2026
+                    network: tax_authority
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("at net(tax_authority)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_tax_filing_requires_the_authority_entity(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app tax_filing_missing_authority
+                  stack nextjs, postgres
+                  entity TaxFiling
+                    id: Id
+                    period: String
+                    tax_type: String
+                    amount_due: Money
+                    due_date: Date
+                    status: String
+                  entity TaxSchedule
+                    id: Id
+                  pattern tax_filing TaxFiling
+                    entity: TaxFiling
+                    schedule: TaxSchedule
+                    preparer: tax_accountant
+                    approver: tax_manager
+                    tax_type: corporate_income
+                    period: 2026
+                    network: tax_authority
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires slot 'authority'" in error.message for error in errors),
+            errors,
+        )
+
+    def test_tax_filing_requires_a_concrete_approver(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app tax_filing_bad_role
+                  stack nextjs, postgres
+                  entity TaxAuthority
+                    id: Id
+                  entity TaxFiling
+                    id: Id
+                    period: String
+                    tax_type: String
+                    amount_due: Money
+                    due_date: Date
+                    status: String
+                  entity TaxSchedule
+                    id: Id
+                  pattern tax_filing TaxFiling
+                    entity: TaxFiling
+                    schedule: TaxSchedule
+                    authority: TaxAuthority
+                    preparer: tax_accountant
+                    approver: *
+                    tax_type: corporate_income
+                    period: 2026
+                    network: tax_authority
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("must name a concrete role" in error.message for error in errors),
+            errors,
+        )
+
+    def test_tax_filing_requires_the_period_field(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app tax_filing_missing_period
+                  stack nextjs, postgres
+                  entity TaxAuthority
+                    id: Id
+                  entity TaxFiling
+                    id: Id
+                    tax_type: String
+                    amount_due: Money
+                    due_date: Date
+                    status: String
+                  entity TaxSchedule
+                    id: Id
+                  pattern tax_filing TaxFiling
+                    entity: TaxFiling
+                    schedule: TaxSchedule
+                    authority: TaxAuthority
+                    preparer: tax_accountant
+                    approver: tax_manager
+                    tax_type: corporate_income
+                    period: 2026
+                    network: tax_authority
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("needs a `period` field" in error.message for error in errors),
             errors,
         )
 

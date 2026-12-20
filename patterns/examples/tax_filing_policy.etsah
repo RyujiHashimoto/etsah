@@ -1,0 +1,50 @@
+# 税務申告（情報フロー）: 申告内訳と監査は internal、納税者名・納税者番号・メモは pii。
+# 税額計算、税区分の妥当性、法令上の期限、電子署名は実行時統制または専門家の確認事項。
+app tax_filing_flow
+  stack nextjs, postgres
+  freedom guided
+
+  entity TaxAuthority
+    id: Id
+    name: String @internal
+    jurisdiction: String @internal
+    endpoint: String @internal
+
+  entity TaxFiling
+    id: Id
+    period: String @internal
+    tax_type: String @internal
+    amount_due: Money @internal
+    currency: String @internal
+    due_date: Date @internal
+    taxpayer_name: String @pii
+    tax_id: String @pii
+    notes: String @pii
+    status: String @internal
+
+  entity TaxSchedule
+    id: Id
+    filing: TaxFiling
+    line_no: Int @internal
+    account: String @internal
+    amount: Money @internal
+    memo: String @internal
+
+  policy
+    labels pii, internal
+    sink write(filings) accepts pii, internal
+    sink write(schedules) accepts internal
+    sink net(tax_authority) accepts pii, internal
+    sink notify(tax_accountant) accepts pii, internal
+    sink notify(tax_manager) accepts pii, internal
+    sink emit(audit) accepts internal
+
+  pattern tax_filing TaxFiling
+    entity: TaxFiling
+    schedule: TaxSchedule
+    authority: TaxAuthority
+    preparer: tax_accountant
+    approver: tax_manager
+    tax_type: corporate_income
+    period: 2026
+    network: tax_authority

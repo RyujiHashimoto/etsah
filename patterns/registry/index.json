@@ -1775,6 +1775,101 @@
       "path": "registry/survey.json"
     },
     {
+      "name": "tax_filing",
+      "version": "0.1.0",
+      "intent": "税務申告書の作成、承認、税務当局への提出、受理、修正を契約にし、申告内訳と監査には internal だけを流す",
+      "tags": [
+        "tax",
+        "filing",
+        "tax_authority",
+        "finance",
+        "compliance",
+        "税務申告",
+        "申告",
+        "税務当局",
+        "法人税",
+        "消費税"
+      ],
+      "slots": {
+        "entity": {
+          "required": true,
+          "desc": "申告書エンティティ"
+        },
+        "schedule": {
+          "required": true,
+          "desc": "申告内訳。省略すると金額の流れが監査できない"
+        },
+        "authority": {
+          "required": true,
+          "desc": "税務当局エンティティ"
+        },
+        "preparer": {
+          "required": true,
+          "desc": "申告書を作成するロール。* は不可"
+        },
+        "approver": {
+          "required": true,
+          "desc": "承認者のロール。* は不可"
+        },
+        "tax_type": {
+          "required": true,
+          "desc": "税目。例: corporate_income, consumption, withholding。法定区分は対象国ごとに異なる"
+        },
+        "period": {
+          "required": true,
+          "desc": "対象期間。例: 2026, 2026-Q4"
+        },
+        "network": {
+          "required": true,
+          "desc": "提出先の識別子。例: tax_authority"
+        },
+        "on_accepted": {
+          "required": false,
+          "desc": "受理後の処理。支払・還付・保存は別"
+        }
+      },
+      "states": [
+        "draft",
+        "prepared",
+        "approved",
+        "submitted",
+        "accepted",
+        "rejected",
+        "amendment_submitted",
+        "amended",
+        "closed"
+      ],
+      "effects": [
+        "read(filings)",
+        "read(schedules)",
+        "read(authorities)",
+        "write(filings)",
+        "write(schedules)",
+        "net(network)",
+        "notify(preparer)",
+        "notify(approver)",
+        "emit(audit)"
+      ],
+      "examples": [
+        "examples/tax_filing_policy.etsah"
+      ],
+      "path": "registry/tax_filing.json",
+      "data_policy": {
+        "labels": [
+          "internal",
+          "pii"
+        ],
+        "sinks": [
+          "emit(audit)",
+          "net(network)",
+          "notify(approver)",
+          "notify(preparer)",
+          "write(filings)",
+          "write(schedules)"
+        ]
+      }
+    },
+    {
       "name": "timesheet",
       "version": "0.2.0",
       "intent": "スタッフの勤怠を提出し、派遣先の承認を経てから請求と給与に回す",

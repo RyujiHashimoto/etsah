@@ -63,6 +63,7 @@ app shop
 | `contract_review` | 契約の法務レビュー、承認、差し戻し、監査 | entity, review, reviewer, owner |
 | `invoice_payment` | 請求書の承認、支払予約、銀行送金、失敗・再試行、監査 | entity, payment, requester, approver, payer, network |
 | `journal_entry` | 仕訳の起票、承認、転記、取消、監査 | entity, line, account, requester, approver, period |
+| `tax_filing` | 税務申告書の作成、承認、税務当局への提出、受理、修正、監査 | entity, schedule, authority, preparer, approver, tax_type, period, network |
 | `nda` | NDAの起票、法務レビュー、送付、締結、失効、監査 | entity, counterparty, owner, approver, term_months, disclosure_scope |
 | `legal_hold` | リーガルホールドの発行、対象レコードの凍結、解除、監査 | entity, record, custodian, approver, matter |
 | `data_subject_request` | 開示・削除・訂正請求の受付、本人確認、対応、回答、監査 | entity, subject, subject_role, handler, approver, request_type, network |
@@ -137,6 +138,8 @@ cat build/data_policy/security.json
 `invoice_payment` も `data_policy` を持つ。請求書の `pii`/`internal` は `write(invoices)` と、承認者・起票者への通知に流せるが、`write(payments)`、`net(network)`、`spend(network)`、`emit(audit)` は `internal` だけを受け付ける。`net(*)` は `pii` を拒否する。`examples/invoice_payment_policy.etsah` をビルドすると `no pii to net(bank)`、`no pii to spend(bank)`、`no pii to write(payments)`、`no pii to emit(audit)`、`no pii to net(*)` が `security.json` の `guarantees` に入る。銀行振込の実行、着金消込、会計仕訳、税区分、承認者と支払実行者の同一人物検査はこのパターンに含めない。
 
 `journal_entry` も `data_policy` を持つ。仕訳ヘッダーの `pii`/`internal` は `write(journals)` と承認者・起票者への通知に流せるが、明細の `write(lines)` と `emit(audit)` は `internal` だけを受け付ける。`net(*)` は `pii` を拒否する。`examples/journal_entry_policy.etsah` をビルドすると `no pii to write(lines)`、`no pii to emit(audit)`、`no pii to net(*)` が `security.json` の `guarantees` に入る。貸借一致、勘定科目の妥当性、期間締め、試算表・財務諸表の生成はこのパターンに含めない。
+
+`tax_filing` も `data_policy` を持つ。申告書の `pii`/`internal` は `write(filings)`、税務当局への提出 `net(network)`、作成者・承認者への通知に流せるが、申告内訳の `write(schedules)` と `emit(audit)` は `internal` だけを受け付ける。`examples/tax_filing_policy.etsah` をビルドすると `no pii to write(schedules)`、`no pii to emit(audit)` が `security.json` の `guarantees` に入る。税務当局への提出には納税者識別情報が必要なため、`no pii to net(*)` は主張しない。税額計算、税区分の妥当性、法令上の期限、電子署名、支払・還付はこのパターンに含めない。
 
 `nda` も `data_policy` を持つ。NDA本文の `confidential` と連絡先の `pii` は `write(ndas)`、法務レビュアー、相手方への通知に流せるが、事業オーナーへの `notify(owner)` は `pii`/`internal` だけ、`emit(audit)` は `internal` だけを受け付ける。`net(*)` は `confidential` と `pii` を拒否する。`examples/nda_policy.etsah` をビルドすると `no confidential to notify(business_owner)`、`no confidential to emit(audit)`、`no confidential to net(*)`、`no pii to emit(audit)`、`no pii to net(*)` が `security.json` の `guarantees` に入る。電子署名、契約締結の法的効力、開示範囲の実質的な妥当性はこのパターンに含めない。
 
