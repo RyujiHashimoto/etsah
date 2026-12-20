@@ -527,6 +527,96 @@
       "path": "registry/comment_thread.json"
     },
     {
+      "name": "consent_management",
+      "version": "0.1.0",
+      "intent": "同意の依頼、付与、拒否、撤回、期限切れ、更新を契約にし、同意イベントと監査には internal だけを流す",
+      "tags": [
+        "consent",
+        "privacy",
+        "gdpr",
+        "compliance",
+        "legal",
+        "同意",
+        "同意管理",
+        "撤回",
+        "個人情報"
+      ],
+      "slots": {
+        "entity": {
+          "required": true,
+          "desc": "同意エンティティ"
+        },
+        "subject": {
+          "required": true,
+          "desc": "本人エンティティ。省略すると本人特定のフローが監査できない"
+        },
+        "subject_role": {
+          "required": true,
+          "desc": "本人への通知ロール。* は不可"
+        },
+        "owner": {
+          "required": true,
+          "desc": "同意を管理するプライバシー責任者のロール。* は不可"
+        },
+        "purpose": {
+          "required": true,
+          "desc": "同意目的エンティティ。目的限定を宣言する"
+        },
+        "event": {
+          "required": true,
+          "desc": "同意イベントの履歴。省略すると監査できない"
+        },
+        "network": {
+          "required": true,
+          "desc": "本人への確認チャネル。例: consent_portal"
+        },
+        "on_withdraw": {
+          "required": false,
+          "desc": "撤回後の処理。削除・処理停止は別"
+        }
+      },
+      "states": [
+        "draft",
+        "requested",
+        "granted",
+        "declined",
+        "withdrawn",
+        "withdrawal_confirmed",
+        "expired",
+        "closed"
+      ],
+      "effects": [
+        "read(consents)",
+        "read(events)",
+        "read(subjects)",
+        "read(purposes)",
+        "write(consents)",
+        "write(events)",
+        "net(network)",
+        "notify(subject_role)",
+        "notify(owner)",
+        "emit(audit)"
+      ],
+      "examples": [
+        "examples/consent_management_policy.etsah"
+      ],
+      "path": "registry/consent_management.json",
+      "data_policy": {
+        "labels": [
+          "internal",
+          "pii"
+        ],
+        "sinks": [
+          "emit(audit)",
+          "net(network)",
+          "notify(owner)",
+          "notify(subject_role)",
+          "write(consents)",
+          "write(events)"
+        ]
+      }
+    },
+    {
       "name": "contract_review",
       "version": "0.1.0",
       "intent": "契約の法務レビューを起票し、privileged のレビュー本文を法務内に保持し、所有者への共有と監査を制限する",

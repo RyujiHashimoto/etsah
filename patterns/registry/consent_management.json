@@ -1,0 +1,143 @@
+{
+  "name": "consent_management",
+  "version": "0.1.0",
+  "intent": "同意の依頼、付与、拒否、撤回、期限切れ、更新を契約にし、同意イベントと監査には internal だけを流す",
+  "tags": [
+    "consent",
+    "privacy",
+    "gdpr",
+    "compliance",
+    "legal",
+    "同意",
+    "同意管理",
+    "撤回",
+    "個人情報"
+  ],
+  "slots": {
+    "entity": {
+      "type": "entity",
+      "required": true,
+      "desc": "同意エンティティ"
+    },
+    "subject": {
+      "type": "entity",
+      "required": true,
+      "desc": "本人エンティティ。省略すると本人特定のフローが監査できない"
+    },
+    "subject_role": {
+      "type": "role",
+      "required": true,
+      "desc": "本人への通知ロール。* は不可"
+    },
+    "owner": {
+      "type": "role",
+      "required": true,
+      "desc": "同意を管理するプライバシー責任者のロール。* は不可"
+    },
+    "purpose": {
+      "type": "entity",
+      "required": true,
+      "desc": "同意目的エンティティ。目的限定を宣言する"
+    },
+    "event": {
+      "type": "entity",
+      "required": true,
+      "desc": "同意イベントの履歴。省略すると監査できない"
+    },
+    "network": {
+      "type": "string",
+      "required": true,
+      "desc": "本人への確認チャネル。例: consent_portal"
+    },
+    "on_withdraw": {
+      "type": "hook",
+      "required": false,
+      "desc": "撤回後の処理。削除・処理停止は別"
+    }
+  },
+  "requires_fields": {
+    "status": "String",
+    "granted_at": "Date",
+    "expires_at": "Date",
+    "version": "String",
+    "purpose_key": "String"
+  },
+  "bound_roles": ["subject_role", "owner"],
+  "effects": [
+    "read(consents)",
+    "read(events)",
+    "read(subjects)",
+    "read(purposes)",
+    "write(consents)",
+    "write(events)",
+    "net(network)",
+    "notify(subject_role)",
+    "notify(owner)",
+    "emit(audit)"
+  ],
+  "data_policy": {
+    "labels": ["pii", "internal"],
+    "sources": {
+      "entity": ["pii", "internal"],
+      "subject": ["pii", "internal"],
+      "purpose": ["internal"],
+      "event": ["internal"]
+    },
+    "sinks": {
+      "write(consents)": {"accepts": ["pii", "internal"]},
+      "write(events)": {"accepts": ["internal"]},
+      "net(network)": {"accepts": ["pii", "internal"]},
+      "notify(subject_role)": {"accepts": ["pii", "internal"]},
+      "notify(owner)": {"accepts": ["pii", "internal"]},
+      "emit(audit)": {"accepts": ["internal"]}
+    },
+    "rejects": {}
+  },
+  "states": [
+    "draft",
+    "requested",
+    "granted",
+    "declined",
+    "withdrawn",
+    "withdrawal_confirmed",
+    "expired",
+    "closed"
+  ],
+  "transitions": [
+    {"from": "draft", "on": "request", "to": "requested", "effect": "notify(subject_role)"},
+    {"from": "requested", "on": "grant", "to": "granted", "effect": "write(events)"},
+    {"from": "requested", "on": "decline", "to": "declined", "effect": "notify(owner)"},
+    {"from": "granted", "on": "withdraw", "to": "withdrawn", "effect": "write(events)"},
+    {"from": "withdrawn", "on": "confirm", "to": "withdrawal_confirmed", "effect": "net(network)"},
+    {"from": "granted", "on": "expire", "to": "expired", "effect": "emit(audit)"},
+    {"from": "granted", "on": "renew", "to": "requested", "effect": "notify(subject_role)"},
+    {"from": "expired", "on": "renew", "to": "requested", "effect": "notify(subject_role)"},
+    {"from": "withdrawal_confirmed", "on": "close", "to": "closed", "effect": "emit(audit)"},
+    {"from": "declined", "on": "close", "to": "closed", "effect": "emit(audit)"},
+    {"from": "expired", "on": "close", "to": "closed", "effect": "emit(audit)"}
+  ],
+  "artifacts": [
+    {"path": "db/schema.sql#consents", "kind": "SQL", "lines": 28, "desc": "data_subjects, consent_purposes, consents, consent_events, audit_log"},
+    {"path": "api/privacy/consents/route.ts", "kind": "API", "lines": 85, "desc": "同意の依頼・一覧"},
+    {"path": "api/privacy/consents/[id]/route.ts", "kind": "API", "lines": 85, "desc": "付与・拒否・撤回・更新"},
+    {"path": "app/(privacy)/consents/[id]/page.tsx", "kind": "UI", "lines": 95, "desc": "同意の処理画面"},
+    {"path": "app/(privacy)/consents/page.tsx", "kind": "UI", "lines": 80, "desc": "同意一覧"},
+    {"path": "lib/consents.ts", "kind": "TS", "lines": 100, "desc": "状態遷移、同意イベント、監査"},
+    {"path": "tests/consents.test.ts", "kind": "TEST", "lines": 100, "desc": "依頼・付与・撤回・期限切れのテスト"}
+  ],
+  "examples": ["examples/consent_management_policy.etsah"],
+  "notes": [
+    "同意が法的に有効か、自由意思か、説明が十分かは判定しない。専門家の確認が必要である。",
+    "同意撤回後の処理停止、削除、バックアップ削除は実行時統制。on_withdraw はフックの宣言だけ。",
+    "同意イベント write(events) と監査 emit(audit) は internal だけを受け付ける。",
+    "本人への確認チャネル net(network) は pii を受け入れる。no pii to net(*) は主張しない。",
+    "同意の証跡、IP アドレス、文面の保存期間と WORM は別。",
+    "同意の版管理は purpose と consent の version で表現するが、文面の差分管理は別。"
+  ],
+  "provenance": {
+    "author": "橋元 龍二",
+    "date": "2026-12-20",
+    "extracted_from": ["data_subject_request", "auth", "notify"],
+    "note": "同意管理の契約層。法的有効性と撤回後の削除は別。"
+  }
+}

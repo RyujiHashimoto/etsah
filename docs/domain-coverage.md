@@ -4,8 +4,8 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 
 ## 現状
 
-- パターン数: 35
-- `data_policy` を持つパターン: 22（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `contract_review`, `crud`, `data_subject_request`, `dispatch_contract`, `expense_claim`, `invoice_payment`, `journal_entry`, `legal_hold`, `nda`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `tax_filing`, `timesheet`, `upload`）
+- パターン数: 36
+- `data_policy` を持つパターン: 23（`ai_task`, `approval`, `approval_gate`, `assignment`, `auth`, `checkout`, `consent_management`, `contract_review`, `crud`, `data_subject_request`, `dispatch_contract`, `expense_claim`, `invoice_payment`, `journal_entry`, `legal_hold`, `nda`, `notify`, `overtime_agreement`, `refund`, `staffing_billing`, `tax_filing`, `timesheet`, `upload`）
 - テスト: `python3 -m unittest discover -s tests`。件数は CI を正とする。
 - `security.json` は、ラベル、フロー、sink、declassify、guarantees、unresolved、verified、complete を持つ。
 
@@ -57,20 +57,20 @@ Etsah は汎用の業務アプリを生成する言語ではなく、AIエージ
 | NDA | `nda` | 済 | `no confidential to notify(business_owner)`、`no confidential to emit(audit)`、`no confidential to net(*)`、`no pii to emit(audit)`、`no pii to net(*)`。起票・法務レビュー・送付・締結・失効を表現。電子署名、法的効力、開示範囲の実質判断は別 |
 | リーガルホールド | `legal_hold` | 済 | `no privileged to write(records)`、`no privileged to notify(records_custodian)`、`no privileged to emit(audit)`、`no pii to emit(audit)`。発行・凍結・解除を表現。削除の実行阻止、WORM保存、復元、法的義務の成立判定は別 |
 | 保存期間・削除 | `archive` | 半 | アーカイブの表現のみ。保持期間、削除、法的保留の優先が未対応 |
-| 同意管理 | なし | 未 | 同意の取得、目的、撤回、版管理が未対応 |
+| 同意管理 | `consent_management` | 済 | `no pii to write(events)`、`no pii to emit(audit)`。同意の依頼・付与・拒否・撤回・期限切れ・更新を表現。法的有効性、自由意思、説明の十分性、撤回後の削除・処理停止、保存期間、WORM は別。`net(consent_portal)` は本人確認のため `pii` を許可 |
 | 開示請求（DSAR） | `data_subject_request` | 済 | `no pii to emit(audit)`。受付・本人確認・対応・回答・監査を表現。本人への回答 `net(network)` は `pii` を許可する。本人確認の方法と強度、削除の実行、バックアップ削除、保存期間、法的保留との優先順位、法令期限の判断は別 |
 | 電子証拠開示 | なし | 未 | 保全、収集、レビュー、提出、証拠連鎖が未対応 |
 | 知的財産・ライセンス | なし | 未 | ライセンス、再利用条件、帰属、輸出管理が未対応 |
 
 ### 法務で先に足すもの
 
-設計案: [expense_claim / contract_review 契約パターン設計案](design/expense-claim-contract-review.md)
+設計案: [expense_claim / contract_review 契約パターン設計案](design/expense-claim-contract-review.md)、[consent_management 設計書](design/consent-management.md)
 
-`contract_review`、`nda`、`legal_hold`、`data_subject_request` は実装済みである。法務の主要パターンは実装済みで、次に足す候補は次の3つ:
+`contract_review`、`nda`、`legal_hold`、`data_subject_request`、`consent_management` は実装済みである。法務の主要パターンは実装済みで、次に足す候補は次の3つ:
 
-1. `consent_management` — 同意の取得、目的、撤回、版管理。同意撤回を後続の処理へ伝播させる実行時統制が課題。
-2. `e_discovery` — 電子証拠開示。保全、収集、レビュー、提出、証拠連鎖。データソースごとの収集手順は別。
-3. `ip_license` — 知的財産・ライセンス。ライセンス条件、再利用範囲、帰属、輸出管理。法的判断は専門家の確認事項とする。
+1. `e_discovery` — 電子証拠開示。保全、収集、レビュー、提出、証拠連鎖。データソースごとの収集手順は別。
+2. `ip_license` — 知的財産・ライセンス。ライセンス条件、再利用範囲、帰属、輸出管理。法的判断は専門家の確認事項とする。
+3. `retention_policy` — 保存期間・削除。保持期間、削除証明、法的保留との優先順位。実行時の削除は別。
 
 ## その他の業務パターン
 

@@ -1139,6 +1139,7 @@ class TestSecurityJson(unittest.TestCase):
             "legal_hold",
             "data_subject_request",
             "tax_filing",
+            "consent_management",
         ):
             self.assertIsNotNone(registry[name].data_policy, name)
             self.assertEqual(validate_manifest(registry[name]), [], name)
@@ -2659,6 +2660,289 @@ class TestSecurityJson(unittest.TestCase):
         errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
         self.assertTrue(
             any("needs a `period` field" in error.message for error in errors),
+            errors,
+        )
+
+    def test_consent_management_policy_keeps_pii_out_of_events_and_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            code = _quiet(
+                etsahc.cmd_build,
+                argparse.Namespace(
+                    file=str(PATTERNS / "examples" / "consent_management_policy.etsah"),
+                    registry=str(DEFAULT_REGISTRY),
+                    out=str(out),
+                ),
+            )
+            self.assertEqual(code, 0)
+            security = json.loads((out / "security.json").read_text(encoding="utf-8"))
+            self.assertTrue(security["complete"])
+            self.assertEqual(
+                set(security["flows"][0]["sinks"]),
+                {
+                    "write(consents)",
+                    "write(events)",
+                    "net(consent_portal)",
+                    "notify(data_subject)",
+                    "notify(privacy_owner)",
+                    "emit(audit)",
+                },
+            )
+            self.assertEqual(security["sinks"]["write(events)"]["accepts"], ["internal"])
+            self.assertEqual(security["sinks"]["emit(audit)"]["accepts"], ["internal"])
+            self.assertEqual(
+                security["sinks"]["net(consent_portal)"]["accepts"],
+                ["internal", "pii"],
+            )
+            self.assertIn("no pii to write(events)", security["guarantees"])
+            self.assertIn("no pii to emit(audit)", security["guarantees"])
+            self.assertNotIn("no pii to net(*)", security["guarantees"])
+
+    def test_consent_management_policy_requires_internal_at_the_event_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app consent_event_leak
+                  stack nextjs, postgres
+                  entity DataSubject
+                    id: Id
+                    email: Email @pii
+                  entity ConsentPurpose
+                    id: Id
+                    name: String @internal
+                  entity Consent
+                    id: Id
+                    purpose_key: String
+                    version: String
+                    status: String
+                    granted_at: Date
+                    expires_at: Date
+                    evidence: String @pii
+                  entity ConsentEvent
+                    id: Id
+                    event_type: String @internal
+                  policy
+                    labels pii, internal
+                    sink write(consents) accepts pii, internal
+                    sink write(events) accepts pii
+                    sink net(consent_portal) accepts pii, internal
+                    sink notify(data_subject) accepts pii, internal
+                    sink notify(privacy_owner) accepts pii, internal
+                    sink emit(audit) accepts internal
+                  pattern consent_management Consent
+                    entity: Consent
+                    subject: DataSubject
+                    subject_role: data_subject
+                    owner: privacy_owner
+                    purpose: ConsentPurpose
+                    event: ConsentEvent
+                    network: consent_portal
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("at write(events)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_consent_management_policy_requires_internal_at_the_audit_sink(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app consent_audit_leak
+                  stack nextjs, postgres
+                  entity DataSubject
+                    id: Id
+                    email: Email @pii
+                  entity ConsentPurpose
+                    id: Id
+                    name: String @internal
+                  entity Consent
+                    id: Id
+                    purpose_key: String
+                    version: String
+                    status: String
+                    granted_at: Date
+                    expires_at: Date
+                    evidence: String @pii
+                  entity ConsentEvent
+                    id: Id
+                    event_type: String @internal
+                  policy
+                    labels pii, internal
+                    sink write(consents) accepts pii, internal
+                    sink write(events) accepts internal
+                    sink net(consent_portal) accepts pii, internal
+                    sink notify(data_subject) accepts pii, internal
+                    sink notify(privacy_owner) accepts pii, internal
+                    sink emit(audit) accepts pii
+                  pattern consent_management Consent
+                    entity: Consent
+                    subject: DataSubject
+                    subject_role: data_subject
+                    owner: privacy_owner
+                    purpose: ConsentPurpose
+                    event: ConsentEvent
+                    network: consent_portal
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("at emit(audit)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_consent_management_policy_requires_pii_at_the_confirmation_channel(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app consent_channel_narrow
+                  stack nextjs, postgres
+                  entity DataSubject
+                    id: Id
+                    email: Email @pii
+                  entity ConsentPurpose
+                    id: Id
+                    name: String @internal
+                  entity Consent
+                    id: Id
+                    purpose_key: String
+                    version: String
+                    status: String
+                    granted_at: Date
+                    expires_at: Date
+                    evidence: String @pii
+                  entity ConsentEvent
+                    id: Id
+                    event_type: String @internal
+                  policy
+                    labels pii, internal
+                    sink write(consents) accepts pii, internal
+                    sink write(events) accepts internal
+                    sink net(consent_portal) accepts internal
+                    sink notify(data_subject) accepts pii, internal
+                    sink notify(privacy_owner) accepts pii, internal
+                    sink emit(audit) accepts internal
+                  pattern consent_management Consent
+                    entity: Consent
+                    subject: DataSubject
+                    subject_role: data_subject
+                    owner: privacy_owner
+                    purpose: ConsentPurpose
+                    event: ConsentEvent
+                    network: consent_portal
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("at net(consent_portal)" in error.message for error in errors),
+            errors,
+        )
+
+    def test_consent_management_requires_the_subject_entity(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app consent_missing_subject
+                  stack nextjs, postgres
+                  entity ConsentPurpose
+                    id: Id
+                  entity Consent
+                    id: Id
+                    purpose_key: String
+                    version: String
+                    status: String
+                    granted_at: Date
+                    expires_at: Date
+                  entity ConsentEvent
+                    id: Id
+                  pattern consent_management Consent
+                    entity: Consent
+                    subject_role: data_subject
+                    owner: privacy_owner
+                    purpose: ConsentPurpose
+                    event: ConsentEvent
+                    network: consent_portal
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("requires slot 'subject'" in error.message for error in errors),
+            errors,
+        )
+
+    def test_consent_management_requires_a_concrete_owner(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app consent_bad_owner
+                  stack nextjs, postgres
+                  entity DataSubject
+                    id: Id
+                  entity ConsentPurpose
+                    id: Id
+                  entity Consent
+                    id: Id
+                    purpose_key: String
+                    version: String
+                    status: String
+                    granted_at: Date
+                    expires_at: Date
+                  entity ConsentEvent
+                    id: Id
+                  pattern consent_management Consent
+                    entity: Consent
+                    subject: DataSubject
+                    subject_role: data_subject
+                    owner: *
+                    purpose: ConsentPurpose
+                    event: ConsentEvent
+                    network: consent_portal
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("must name a concrete role" in error.message for error in errors),
+            errors,
+        )
+
+    def test_consent_management_requires_the_version_field(self) -> None:
+        app = parse_app(
+            snippet(
+                """
+                app consent_missing_version
+                  stack nextjs, postgres
+                  entity DataSubject
+                    id: Id
+                  entity ConsentPurpose
+                    id: Id
+                  entity Consent
+                    id: Id
+                    purpose_key: String
+                    status: String
+                    granted_at: Date
+                    expires_at: Date
+                  entity ConsentEvent
+                    id: Id
+                  pattern consent_management Consent
+                    entity: Consent
+                    subject: DataSubject
+                    subject_role: data_subject
+                    owner: privacy_owner
+                    purpose: ConsentPurpose
+                    event: ConsentEvent
+                    network: consent_portal
+                """
+            )
+        )
+        errors = [d for d in validate(app, load_registry(DEFAULT_REGISTRY)) if d.severity == "error"]
+        self.assertTrue(
+            any("needs a `version` field" in error.message for error in errors),
             errors,
         )
 
