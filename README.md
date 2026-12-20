@@ -400,7 +400,7 @@ python3 patterns/etsahc.py find "approval"
 python3 patterns/etsahc.py find "申請 承認"
 ```
 
-`find "申請 承認"` returns `approval`. The registry has 34 manifests, including `expense_claim`, `invoice_payment`, `journal_entry`, `nda`, `legal_hold`, `data_subject_request`, `contract_review`, `overtime_agreement`, `ai_task`, and `approval_gate`. Patterns are JSON, so another agent can discover one from [`patterns/registry/index.json`](patterns/registry/index.json) without reading the compiler.
+`find "申請 承認"` returns `approval`. The registry has 35 manifests, including `expense_claim`, `invoice_payment`, `journal_entry`, `tax_filing`, `nda`, `legal_hold`, `data_subject_request`, `contract_review`, `overtime_agreement`, `ai_task`, and `approval_gate`. Patterns are JSON, so another agent can discover one from [`patterns/registry/index.json`](patterns/registry/index.json) without reading the compiler.
 
 [`patterns/bench/report.json`](patterns/bench/report.json) compares specs before and after `approval` existed. Reuse is the generated-line estimate divided by AI-written lines (spec plus custom).
 
@@ -435,7 +435,7 @@ Design and limits: [docs/staffing.md](docs/staffing.md). The contract layer can 
 - Human HTML from the AST (`render.py`) and a static browser playground (`docs/playground/`).
 - Import of MCP and OpenAI tool lists into `op` declarations (`etsah import`).
 - MCP server and a stdio guard (`etsah mcp`, `etsah guard`, `etsah-mcp`).
-- 34 pattern manifests, `find`, and an approval `demo.html`.
+- 35 pattern manifests, `find`, and an approval `demo.html`.
 - CI on GitHub Actions.
 
 ## Status
@@ -482,7 +482,7 @@ etsah_import.py          MCP and OpenAI tool lists become ops
 etsah_mcp/               MCP server (etsah mcp) and guard (etsah guard)
 render.py                AST to human HTML
 patterns/etsahc.py       pattern compiler (build, find, add, index, bench)
-patterns/registry/       34 manifests and index.json
+patterns/registry/       35 manifests and index.json
 examples/agents/         agent contracts, including broken ones
 docs/playground/         browser checker (static, Pyodide)
 ```

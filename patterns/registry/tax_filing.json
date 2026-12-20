@@ -1,0 +1,149 @@
+{
+  "name": "tax_filing",
+  "version": "0.1.0",
+  "intent": "税務申告書の作成、承認、税務当局への提出、受理、修正を契約にし、申告内訳と監査には internal だけを流す",
+  "tags": [
+    "tax",
+    "filing",
+    "tax_authority",
+    "finance",
+    "compliance",
+    "税務申告",
+    "申告",
+    "税務当局",
+    "法人税",
+    "消費税"
+  ],
+  "slots": {
+    "entity": {
+      "type": "entity",
+      "required": true,
+      "desc": "申告書エンティティ"
+    },
+    "schedule": {
+      "type": "entity",
+      "required": true,
+      "desc": "申告内訳。省略すると金額の流れが監査できない"
+    },
+    "authority": {
+      "type": "entity",
+      "required": true,
+      "desc": "税務当局エンティティ"
+    },
+    "preparer": {
+      "type": "role",
+      "required": true,
+      "desc": "申告書を作成するロール。* は不可"
+    },
+    "approver": {
+      "type": "role",
+      "required": true,
+      "desc": "承認者のロール。* は不可"
+    },
+    "tax_type": {
+      "type": "string",
+      "required": true,
+      "desc": "税目。例: corporate_income, consumption, withholding。法定区分は対象国ごとに異なる"
+    },
+    "period": {
+      "type": "string",
+      "required": true,
+      "desc": "対象期間。例: 2026, 2026-Q4"
+    },
+    "network": {
+      "type": "string",
+      "required": true,
+      "desc": "提出先の識別子。例: tax_authority"
+    },
+    "on_accepted": {
+      "type": "hook",
+      "required": false,
+      "desc": "受理後の処理。支払・還付・保存は別"
+    }
+  },
+  "requires_fields": {
+    "period": "String",
+    "tax_type": "String",
+    "amount_due": "Money",
+    "due_date": "Date",
+    "status": "String"
+  },
+  "bound_roles": ["preparer", "approver"],
+  "effects": [
+    "read(filings)",
+    "read(schedules)",
+    "read(authorities)",
+    "write(filings)",
+    "write(schedules)",
+    "net(network)",
+    "notify(preparer)",
+    "notify(approver)",
+    "emit(audit)"
+  ],
+  "data_policy": {
+    "labels": ["pii", "internal"],
+    "sources": {
+      "entity": ["pii", "internal"],
+      "schedule": ["internal"],
+      "authority": ["internal"]
+    },
+    "sinks": {
+      "write(filings)": {"accepts": ["pii", "internal"]},
+      "write(schedules)": {"accepts": ["internal"]},
+      "net(network)": {"accepts": ["pii", "internal"]},
+      "notify(preparer)": {"accepts": ["pii", "internal"]},
+      "notify(approver)": {"accepts": ["pii", "internal"]},
+      "emit(audit)": {"accepts": ["internal"]}
+    },
+    "rejects": {}
+  },
+  "states": [
+    "draft",
+    "prepared",
+    "approved",
+    "submitted",
+    "accepted",
+    "rejected",
+    "amendment_submitted",
+    "amended",
+    "closed"
+  ],
+  "transitions": [
+    {"from": "draft", "on": "prepare", "to": "prepared", "effect": "notify(approver)"},
+    {"from": "prepared", "on": "approve", "to": "approved", "effect": "emit(audit)"},
+    {"from": "prepared", "on": "return", "to": "draft", "effect": "notify(preparer)"},
+    {"from": "approved", "on": "submit", "to": "submitted", "effect": "net(network)"},
+    {"from": "submitted", "on": "accept", "to": "accepted", "effect": "emit(audit)"},
+    {"from": "submitted", "on": "reject", "to": "rejected", "effect": "notify(preparer)"},
+    {"from": "rejected", "on": "revise", "to": "draft", "effect": "notify(preparer)"},
+    {"from": "accepted", "on": "amend", "to": "amendment_submitted", "effect": "net(network)"},
+    {"from": "amendment_submitted", "on": "accept_amendment", "to": "amended", "effect": "emit(audit)"},
+    {"from": "amendment_submitted", "on": "reject_amendment", "to": "rejected", "effect": "notify(preparer)"},
+    {"from": "accepted", "on": "close", "to": "closed", "effect": "emit(audit)"},
+    {"from": "amended", "on": "close", "to": "closed", "effect": "emit(audit)"}
+  ],
+  "artifacts": [
+    {"path": "db/schema.sql#tax_filings", "kind": "SQL", "lines": 28, "desc": "tax_authorities, tax_filings, tax_schedules, filing_events, audit_log"},
+    {"path": "api/tax/filings/route.ts", "kind": "API", "lines": 85, "desc": "申告書の作成・一覧"},
+    {"path": "api/tax/filings/[id]/route.ts", "kind": "API", "lines": 85, "desc": "承認・提出・受理・拒否・修正"},
+    {"path": "app/(finance)/tax/filings/[id]/page.tsx", "kind": "UI", "lines": 95, "desc": "申告書の処理画面"},
+    {"path": "app/(finance)/tax/filings/page.tsx", "kind": "UI", "lines": 80, "desc": "申告書一覧"},
+    {"path": "lib/tax-filings.ts", "kind": "TS", "lines": 100, "desc": "状態遷移、提出、受理、修正、監査"},
+    {"path": "tests/tax-filings.test.ts", "kind": "TEST", "lines": 100, "desc": "作成・承認・提出・受理・修正のテスト"}
+  ],
+  "examples": ["examples/tax_filing_policy.etsah"],
+  "notes": [
+    "税額、課税所得、控除、税額控除、期限はアプリの設定値であり、このパターンは計算も法令判断もしない。",
+    "net(network) は税務当局への提出を表す。実際の送信、電子署名、再送、タイムアウト処理は実行時統制。",
+    "accepted は当局の受理を記録した状態であり、申告内容の法的な正しさを保証しない。",
+    "申告内訳 write(schedules) と監査 emit(audit) は internal だけを受け付ける。",
+    "税務当局への提出には納税者識別情報が必要なため、net(network) は pii を受け入れる。no pii to net(*) は主張しない。",
+    "承認者と作成者の同一人物検査は実行時統制。契約層ではロールの分離だけを宣言する。"
+  ],
+  "provenance": {
+    "author": "橋元 龍二",
+    "date": "2026-12-20",
+    "extracted_from": ["journal_entry", "invoice_payment", "approval"],
+    "note": "税務申告の契約層。税額計算と法令判断は別。"
+  }
+}
