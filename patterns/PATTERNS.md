@@ -67,6 +67,7 @@ app shop
 | `nda` | NDAの起票、法務レビュー、送付、締結、失効、監査 | entity, counterparty, owner, approver, term_months, disclosure_scope |
 | `legal_hold` | リーガルホールドの発行、対象レコードの凍結、解除、監査 | entity, record, custodian, approver, matter |
 | `data_subject_request` | 開示・削除・訂正請求の受付、本人確認、対応、回答、監査 | entity, subject, subject_role, handler, approver, request_type, network |
+| `consent_management` | 同意の依頼、付与、拒否、撤回、期限切れ、更新、監査 | entity, subject, subject_role, owner, purpose, event, network |
 | `scene` | 選択肢で移動するHTMLの場面 | title, body |
 | `activity_log` | 時系列イベントの追記・表示、テスト | entity, events |
 | `archive` | アーカイブ状態、一覧からの除外、復元 | entity, timestamp |
@@ -146,6 +147,8 @@ cat build/data_policy/security.json
 `legal_hold` も `data_policy` を持つ。案件メモの `privileged` と対象レコードの `pii` は `write(holds)` と法務レビュアーへの通知に流せるが、カストディアンへの `notify(custodian)` は `pii`/`internal` だけ、`emit(audit)` は `internal` だけを受け付ける。`net(*)` は `privileged` と `pii` を拒否する。`examples/legal_hold_policy.etsah` をビルドすると `no privileged to write(records)`、`no privileged to notify(records_custodian)`、`no privileged to emit(audit)`、`no privileged to net(*)`、`no pii to emit(audit)`、`no pii to net(*)` が `security.json` の `guarantees` に入る。削除の実行阻止、WORM保存、復元、法的な保全義務の成立判定はこのパターンに含めない。
 
 `data_subject_request` も `data_policy` を持つ。請求者エンティティと対象者エンティティの `pii` は、`write(requests)`、本人への回答チャネル `net(network)`、担当者・承認者・本人への通知に流せる。監査 `emit(audit)` だけは `internal` に制限する。`examples/data_subject_request_policy.etsah` をビルドすると `no pii to emit(audit)` が `security.json` の `guarantees` に入る。本人への回答は `pii` を運ぶ必要があるため、`no pii to net(*)` は主張しない。本人確認の方法と強度、削除の実行、バックアップからの削除、保存期間、法的保留との優先順位、法令上の期限の判断はこのパターンに含めない。
+
+`consent_management` も `data_policy` を持つ。本人情報と同意証跡の `pii` は、`write(consents)`、本人への確認チャネル `net(network)`、本人・責任者への通知に流せるが、同意イベントの `write(events)` と `emit(audit)` は `internal` だけを受け付ける。`examples/consent_management_policy.etsah` をビルドすると `no pii to write(events)`、`no pii to emit(audit)` が `security.json` の `guarantees` に入る。本人への確認は `pii` を運ぶ必要があるため、`no pii to net(*)` は主張しない。同意の法的有効性、自由意思、説明の十分性、撤回後の削除・処理停止、保存期間、WORM はこのパターンに含めない。
 
 `timesheet` も `data_policy` を持つ。スタッフの `pii` と勤怠の `internal` は `write(timesheets)`、承認者への `notify(client_manager)`、本人への `notify(staff)` に流せるが、`emit(audit)` は `internal` だけを受け付ける。`examples/timesheet_policy.etsah` をビルドすると `no pii to emit(audit)` が `security.json` の `guarantees` に入る。
 

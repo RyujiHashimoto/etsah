@@ -157,6 +157,7 @@ class TestSlots(unittest.TestCase):
             "legal_hold": {"entity", "record", "custodian", "approver", "matter"},
             "data_subject_request": {"entity", "subject", "subject_role", "handler", "approver", "request_type", "network"},
             "tax_filing": {"entity", "schedule", "authority", "preparer", "approver", "tax_type", "period", "network"},
+            "consent_management": {"entity", "subject", "subject_role", "owner", "purpose", "event", "network"},
             "scene": {"title", "body"},
             "activity_log": {"entity", "events"},
             "archive": {"entity", "timestamp"},
