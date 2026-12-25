@@ -429,6 +429,21 @@ def render_markdown(report: Report) -> str:
 
 
 def report_to_dict(report: Report) -> dict[str, Any]:
+    by_author = {stats.author: stats for stats in report.authors}
+
+    def pull_data(pull: PullRequest) -> dict[str, Any]:
+        stats = by_author.get(pull.author)
+        return {
+            "number": pull.number,
+            "author": pull.author,
+            "group": stats.group if stats else "external",
+            "role": stats.role if stats else "external contributor",
+            "status": _status(pull),
+            "created_at": pull.created_at,
+            "ai_disclosure": ai_markers(pull.body),
+            "title": pull.title,
+        }
+
     return {
         "repo": report.repo,
         "generated_at": report.generated_at,
@@ -449,15 +464,9 @@ def report_to_dict(report: Report) -> dict[str, Any]:
             }
             for stats in report.authors
         ],
+        "pulls": [pull_data(pull) for pull in report.pulls],
         "external_pulls": [
-            {
-                "number": pull.number,
-                "author": pull.author,
-                "status": _status(pull),
-                "created_at": pull.created_at,
-                "ai_disclosure": ai_markers(pull.body),
-                "title": pull.title,
-            }
+            pull_data(pull)
             for pull in report.external_pulls
         ],
         "contributors": report.contributors,
