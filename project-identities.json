@@ -5,7 +5,8 @@
   ],
   "automation": [
     "cursoragent",
-    "cursor[bot]"
+    "cursor[bot]",
+    "app/cursor"
   ],
   "ai_assistants": [
     {

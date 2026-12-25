@@ -19,8 +19,7 @@ The project distinguishes the maintainer and declared project automation from ex
 | Identity | Class | Role | GitHub rights | MindMesh ID |
 |---|---|---|---|---|
 | `RyujiHashimoto` | Internal — maintainer | Final decisions on releases, security, and changes to the contract language; review and merge | Repository owner | — |
-| `cursoragent` | Internal — project automation | Cursor-assisted commits; treated as an automation identity in the contributor report | Not a reviewer; no merge rights declared here | — |
-| `cursor[bot]` | Internal — project automation | GitHub App bot for Cursor | Installed as a GitHub App; not a reviewer | — |
+| `cursoragent`, `cursor[bot]`, `app/cursor` | Internal — project automation | Cursor-assisted commits, reviews, and issues; treated as automation identities in the contributor report | Not reviewers; no merge rights declared here | — |
 | `Manus` | Internal — AI assistant | Research, implementation, tests, and pull-request drafts | Works through the maintainer's GitHub account; the pull-request body discloses the model | `manus` |
 | `Grok Bot` | Internal — AI assistant | Language-development coordination, review, and issue triage | No linked GitHub account | `grok` |
 | `Claude` | Internal — AI advisor | Review and analysis | No linked GitHub account | `claude` |
