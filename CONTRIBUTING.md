@@ -168,7 +168,7 @@ If a change alters the meaning of syntax, types, effects, or preconditions in `e
 
 ## Project direction
 
-[GOVERNANCE.md](GOVERNANCE.md) describes the roles and the decision process. [ROADMAP.md](ROADMAP.md) lists the current priorities and non-goals.
+[GOVERNANCE.md](GOVERNANCE.md) describes the roles, the declared project identities, and the decision process. [ROADMAP.md](ROADMAP.md) lists the current priorities and non-goals.
 
 ## License
 
