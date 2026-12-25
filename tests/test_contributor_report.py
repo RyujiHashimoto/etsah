@@ -45,7 +45,7 @@ class TestIdentities(unittest.TestCase):
     def setUp(self) -> None:
         self.identities = report.Identities(
             maintainers=frozenset({"owner"}),
-            automation=frozenset({"cursoragent", "cursor[bot]"}),
+            automation=frozenset({"cursoragent", "cursor[bot]", "app/cursor"}),
         )
 
     def test_owner_is_internal_maintainer(self) -> None:
@@ -57,6 +57,12 @@ class TestIdentities(unittest.TestCase):
     def test_automation_is_internal_even_when_it_is_a_bot(self) -> None:
         self.assertEqual(
             report.identity_for("cursor[bot]", "Bot", self.identities),
+            ("internal", "project automation"),
+        )
+
+    def test_app_cursor_is_internal_automation(self) -> None:
+        self.assertEqual(
+            report.identity_for("app/cursor", "Bot", self.identities),
             ("internal", "project automation"),
         )
 
@@ -80,6 +86,7 @@ class TestIdentities(unittest.TestCase):
         self.assertIn("RyujiHashimoto", data["maintainers"])
         self.assertIn("cursoragent", data["automation"])
         self.assertIn("cursor[bot]", data["automation"])
+        self.assertIn("app/cursor", data["automation"])
         governance = (ROOT / "GOVERNANCE.md").read_text(encoding="utf-8")
         for login in data["maintainers"] + data["automation"]:
             self.assertIn(f"`{login}`", governance)
