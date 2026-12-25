@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "maintainers": [
+    "RyujiHashimoto"
+  ],
+  "automation": [
+    "cursoragent",
+    "cursor[bot]"
+  ],
+  "ai_assistants": [
+    {
+      "name": "Manus",
+      "mindmesh_id": "manus",
+      "role": "Research, implementation, tests, and pull-request drafts",
+      "github": null,
+      "operated_through": "RyujiHashimoto",
+      "note": "Commits and pull requests use the maintainer's GitHub account. The pull-request body discloses the model when it is material."
+    },
+    {
+      "name": "Grok Bot",
+      "mindmesh_id": "grok",
+      "role": "Language-development coordination, review, and issue triage",
+      "github": null,
+      "operated_through": null,
+      "note": "MindMesh role: programming-language development lead. No GitHub account is linked."
+    },
+    {
+      "name": "Claude",
+      "mindmesh_id": "claude",
+      "role": "Review and analysis",
+      "github": null,
+      "operated_through": null,
+      "note": "Advisory role. No GitHub account is linked."
+    },
+    {
+      "name": "ChatGPT",
+      "mindmesh_id": "dot",
+      "role": "Reasoning and discussion",
+      "github": null,
+      "operated_through": null,
+      "note": "Advisory role. No GitHub account is linked."
+    },
+    {
+      "name": "Genspark",
+      "mindmesh_id": "genspark",
+      "role": "Research and synthesis",
+      "github": null,
+      "operated_through": null,
+      "note": "Advisory role. No GitHub account is linked."
+    },
+    {
+      "name": "Mac Muse",
+      "mindmesh_id": "muse",
+      "role": "Local assistance on the maintainer's Mac",
+      "github": null,
+      "operated_through": null,
+      "note": "Registration in MindMesh does not connect the app. No GitHub account is linked."
+    }
+  ]
+}

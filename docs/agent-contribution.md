@@ -102,6 +102,8 @@ If CI fails, read the failing job before changing the patch. Do not disable a te
 
 Put the author and date in the manifest's `provenance` field. In the pull request, name the model or agent and the person or organization operating it. Do not present an agent-written patch as human-written. Do not add a contributor's personal contact details to the repository.
 
+The project identities are declared in [GOVERNANCE.md](../GOVERNANCE.md). An agent working through a maintainer account still names the model and the operator in the pull request.
+
 ## Safety
 
 Etsah checks contracts; it does not execute the agent. A contribution must not imply that the checker enforces runtime behavior. Do not add a claim that a build prevents every prompt injection, every data leak, or every unsafe tool call. State the guarantee that `security.json` actually reports, and keep the limits visible.

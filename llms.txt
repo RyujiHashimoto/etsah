@@ -15,7 +15,8 @@ Start with [AGENTS.md](AGENTS.md) if you will change the tree. Do not refactor t
 - [SPEC.en.md](SPEC.en.md): English translation of `SPEC.md`.
 - [CONTRIBUTING.md](CONTRIBUTING.md): How to add a pattern manifest, review criteria, and versioning.
 - [docs/agent-contribution.md](docs/agent-contribution.md): The one-session contribution loop for an AI agent, the definition of done for a pattern, the evidence to put in a pull request, and the review and attribution rules.
-- [GOVERNANCE.md](GOVERNANCE.md): Roles, reviewer access, and the decision process.
+- [GOVERNANCE.md](GOVERNANCE.md): Roles, reviewer access, declared project identities, and the decision process.
+- [docs/contributor-report.md](docs/contributor-report.md): Read-only report that separates the maintainer and project automation from external contributors, and records AI disclosures.
 - [ROADMAP.md](ROADMAP.md): Current priorities and non-goals.
 - [docs/publishing.md](docs/publishing.md): PyPI Trusted Publishing and release steps.
 - [docs/information-flow.md](docs/information-flow.md): Information-flow labels, sinks, and `declassify`.

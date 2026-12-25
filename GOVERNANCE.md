@@ -12,6 +12,40 @@ Etsah is an open-source project under the MIT License. The maintainer is Ryuji H
 
 Reviewers are contributors who have had several careful pull requests merged and who agree to review a specific area, such as the pattern registry or the English documentation. The maintainer grants review access; it is not required to contribute.
 
+## Project identities
+
+The project distinguishes the maintainer and declared project automation from external contributors. The machine-readable list is [project-identities.json](project-identities.json); the table below explains each entry.
+
+| Identity | Class | Role | GitHub rights | MindMesh ID |
+|---|---|---|---|---|
+| `RyujiHashimoto` | Internal — maintainer | Final decisions on releases, security, and changes to the contract language; review and merge | Repository owner | — |
+| `cursoragent` | Internal — project automation | Cursor-assisted commits; treated as an automation identity in the contributor report | Not a reviewer; no merge rights declared here | — |
+| `cursor[bot]` | Internal — project automation | GitHub App bot for Cursor | Installed as a GitHub App; not a reviewer | — |
+| `Manus` | Internal — AI assistant | Research, implementation, tests, and pull-request drafts | Works through the maintainer's GitHub account; the pull-request body discloses the model | `manus` |
+| `Grok Bot` | Internal — AI assistant | Language-development coordination, review, and issue triage | No linked GitHub account | `grok` |
+| `Claude` | Internal — AI advisor | Review and analysis | No linked GitHub account | `claude` |
+| `ChatGPT` | Internal — AI advisor | Reasoning and discussion | No linked GitHub account | `dot` |
+| `Genspark` | Internal — AI advisor | Research and synthesis | No linked GitHub account | `genspark` |
+| `Mac Muse` | Internal — AI advisor | Local assistance on the maintainer's Mac | No linked GitHub account | `muse` |
+
+The maintainer is the only human with final decision rights. An AI assistant, automation account, or bot does not review or merge its own change. A pull request written with an AI assistant says which model was used and who operated it, as described under [AI-assisted contributions](#ai-assisted-contributions).
+
+External contributors are every GitHub account not listed in this table. An account is external by default. A contributor with several merged pull requests may be invited as a reviewer, but that invitation does not make the account part of the maintainer or automation group.
+
+The table records declared project identities; GitHub does not verify who operates an account. If an account is transferred, shared, or compromised, update [project-identities.json](project-identities.json) and this table in the same pull request.
+
+A MindMesh registration is a directory entry, not a verified connection. It does not grant GitHub access.
+
+## Checking external participation
+
+The repository includes a read-only report:
+
+```bash
+python3 scripts/contributor_report.py --format markdown
+```
+
+It reads public pull requests and contributor totals, classifies each author with the table above, and records the AI disclosure in the pull-request body. It does not infer AI use from code style. Use `--save-snapshot` to record a snapshot and `--input snapshot.json` to replay it. Use `--format json` for machine-readable output. The report is a snapshot; rerun it instead of committing its output. See [docs/contributor-report.md](docs/contributor-report.md).
+
 ## How decisions are made
 
 Most changes need a pull request, a green CI run, and a maintainer review. The review bar for a new pattern is in [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -461,7 +461,8 @@ Alpha, v0.7.0. Published on PyPI as `etsah`. `build` emits a report, a demo, a m
 | [docs/staffing.md](docs/staffing.md) | English summary, then Japanese | Staffing example |
 | [patterns/PATTERNS.md](patterns/PATTERNS.md) | Japanese | Pattern language |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | English, short Japanese section | Patterns, review, tests |
-| [GOVERNANCE.md](GOVERNANCE.md) | English | Roles, review access, and decision process |
+| [GOVERNANCE.md](GOVERNANCE.md) | English | Roles, declared project identities, review access, and decision process |
+| [docs/contributor-report.md](docs/contributor-report.md) | English | Read-only report that separates maintainer, project automation, and external pull requests, and records AI disclosures |
 | [ROADMAP.md](ROADMAP.md) | English | Current priorities and non-goals |
 | [SECURITY.md](SECURITY.md) | English | How to report a vulnerability |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | English | Contributor Covenant 2.1 |
@@ -475,7 +476,9 @@ Alpha, v0.7.0. Published on PyPI as `etsah`. `build` emits a report, a demo, a m
 ```
 action.yml               composite action: pip install this checkout, then etsah check
 docs/github-action.yml   example workflow for another repository (not run here)
+project-identities.json  declared maintainer, automation, and AI assistant identities
 scripts/etsah_action.py  GitHub annotations for that action
+scripts/contributor_report.py  read-only internal/external contribution report
 etsah.py                 contract parser, checker, CLI
 etsah_api.py             check_source and check_file
 etsah_import.py          MCP and OpenAI tool lists become ops
@@ -490,6 +493,8 @@ docs/playground/         browser checker (static, Pyodide)
 ## Contributing
 
 New patterns are JSON in `patterns/registry/`. A small pull request is welcome. Human review is required, including when an agent wrote the patch. See [CONTRIBUTING.md](CONTRIBUTING.md). Open tasks labeled `good first issue` are listed in [GitHub Issues](https://github.com/RyujiHashimoto/etsah/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Agents changing this repository should start with [AGENTS.md](AGENTS.md).
+
+The declared project identities and the read-only contributor report are in [GOVERNANCE.md](GOVERNANCE.md) and [docs/contributor-report.md](docs/contributor-report.md).
 
 ## License
 

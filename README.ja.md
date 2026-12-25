@@ -539,6 +539,8 @@ else
 
 新しいパターンは `patterns/registry/<name>.json` を追加し、`python3 etsahc.py index` で索引を更新してPull Requestを出します。AIが生成した提案も歓迎しますが、人間のレビューは必須です。
 
+身内（メンテナー、プロジェクトの自動化、AIアシスタント）と外部の区別、外部参加の集計方法は [GOVERNANCE.md](GOVERNANCE.md) と [docs/contributor-report.md](docs/contributor-report.md) にあります。
+
 詳しくは [CONTRIBUTING.md](CONTRIBUTING.md) と [patterns/registry/README.md](patterns/registry/README.md) を参照してください。
 
 ## ライセンス
