@@ -217,6 +217,16 @@ class TestReport(unittest.TestCase):
         self.assertEqual(data["external_pulls"][0]["number"], 3)
         self.assertEqual(json.loads(report.render_json(self._report()))["repo"], "example/etsah")
 
+    def test_json_lists_all_pulls_with_group_and_role(self) -> None:
+        data = report.report_to_dict(self._report())
+        by_number = {pull["number"]: pull for pull in data["pulls"]}
+        self.assertEqual(len(data["pulls"]), 4)
+        self.assertEqual(by_number[1]["group"], "internal")
+        self.assertEqual(by_number[1]["role"], "maintainer")
+        self.assertEqual(by_number[3]["group"], "external")
+        self.assertEqual(by_number[3]["role"], "external contributor")
+        self.assertIn("OpenAI Codex", by_number[3]["ai_disclosure"])
+
     def test_snapshot_round_trip(self) -> None:
         snapshot = report.Snapshot(
             "example/etsah",

@@ -1,0 +1,87 @@
+name: contributor report
+
+on:
+  schedule:
+    # Mondays 00:00 UTC (09:00 JST). GitHub may delay scheduled runs.
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Report only; do not create or apply labels"
+        type: boolean
+        default: false
+      scope:
+        description: "Which pull requests to label"
+        type: choice
+        options:
+          - all
+          - open
+        default: all
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: contributor-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/contributor_report.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --format json \
+            --save-snapshot contributor-snapshot.json \
+            --output contributor-report.json
+          python3 scripts/contributor_report.py \
+            --input contributor-snapshot.json \
+            --format markdown \
+            --output contributor-report.md
+
+      - name: Add report to job summary
+        run: |
+          {
+            echo "## Etsah contributor report"
+            echo
+            sed -n '1,40p' contributor-report.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply contributor labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCOPE: ${{ inputs.scope || 'all' }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          args=(--report contributor-report.json --scope "$SCOPE")
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          python3 scripts/label_contributors.py "${args[@]}"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: contributor-report
+          path: |
+            contributor-report.md
+            contributor-report.json
+            contributor-snapshot.json
+          if-no-files-found: warn
+          retention-days: 90

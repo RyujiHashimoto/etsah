@@ -21,7 +21,7 @@ python3 scripts/contributor_report.py --save-snapshot /tmp/etsah-snapshot.json -
 python3 scripts/contributor_report.py --input /tmp/etsah-snapshot.json --format markdown
 ```
 
-`--save-snapshot` writes the raw GitHub data used by `--input`. The `--format json` output is the report itself. Both contain the same summary, author rows, external pull requests, and contributor totals as the Markdown report.
+`--save-snapshot` writes the raw GitHub data used by `--input`. The `--format json` output is the report itself. It contains the summary, author rows, every pull request with its `internal` or `external` group, the external subset, and contributor totals. The `pulls` array is what the label script reads; `external_pulls` remains a convenience subset.
 
 ## What the report counts
 
@@ -37,4 +37,34 @@ python3 scripts/contributor_report.py --input /tmp/etsah-snapshot.json --format 
 
 The report does not prove who operated an account. A GitHub login is an identity, not a person. An AI disclosure is self-reported: a blank entry means the body did not name a model, not that no AI was used. The report does not inspect commits for AI authorship, and it does not grant review or merge access.
 
-The script uses only the Python standard library. It does not change a pull request, a label, or a repository setting.
+The report script uses only the Python standard library. It does not change a pull request, a label, or a repository setting. The label script described below is the only part that writes to GitHub.
+
+## Weekly automation
+
+`.github/workflows/contributor-report.yml` runs every Monday at 00:00 UTC (09:00 JST) and can be started manually from the Actions tab. It:
+
+1. generates `contributor-report.md`, `contributor-report.json`, and `contributor-snapshot.json`;
+2. writes the first part of the Markdown report to the job summary;
+3. applies the contributor labels; and
+4. uploads all three files as the `contributor-report` artifact for 90 days.
+
+The workflow needs `issues: write` and `pull-requests: write`. Without those permissions the repository token can read the report but cannot create labels. A manual run has two inputs: `scope` (`all` or `open`) and `dry_run` (report only). Scheduled runs use `scope=all` and `dry_run=false`.
+
+## Labels
+
+`scripts/label_contributors.py` reads the JSON report and applies three labels to pull requests:
+
+| Label | Meaning |
+|---|---|
+| `internal` | The author is the maintainer or a declared automation account. |
+| `external` | The author is not in `project-identities.json`. This is the default. |
+| `ai-assisted` | The pull-request body names an AI model or tool. |
+
+The script creates the labels if they are missing. It matches label names case-insensitively, so an existing `Internal` label is treated as `internal`. It adds the labels that match the report and removes only its own stale labels; it does not remove `bug`, `documentation`, or any other label. Run it locally with a token that has `issues: write`:
+
+```bash
+python3 scripts/label_contributors.py --report contributor-report.json --scope all
+python3 scripts/label_contributors.py --report contributor-report.json --dry-run
+```
+
+The labels are a navigation aid, not proof of identity. The report remains the record, and a label does not grant review or merge access.

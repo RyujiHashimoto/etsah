@@ -45,6 +45,8 @@ python3 scripts/contributor_report.py --format markdown
 
 It reads public pull requests and contributor totals, classifies each author with the table above, and records the AI disclosure in the pull-request body. It does not infer AI use from code style. Use `--save-snapshot` to record a snapshot and `--input snapshot.json` to replay it. Use `--format json` for machine-readable output. The report is a snapshot; rerun it instead of committing its output. See [docs/contributor-report.md](docs/contributor-report.md).
 
+`.github/workflows/contributor-report.yml` runs the report every Monday at 00:00 UTC (09:00 JST) and on manual dispatch. It uploads the Markdown report, JSON report, and raw snapshot as an artifact, then applies `internal`, `external`, and `ai-assisted` labels through `scripts/label_contributors.py`. The labels are a navigation aid; the report remains the record. The workflow needs `issues: write` and `pull-requests: write`. A label does not grant review or merge access.
+
 ## How decisions are made
 
 Most changes need a pull request, a green CI run, and a maintainer review. The review bar for a new pattern is in [CONTRIBUTING.md](CONTRIBUTING.md).
