@@ -60,7 +60,7 @@ The workflow needs `issues: write` and `pull-requests: write`. Without those per
 | `external` | The author is not in `project-identities.json`. This is the default. |
 | `ai-assisted` | The pull-request body names an AI model or tool. |
 
-The script creates the labels if they are missing. It adds the labels that match the report and removes only its own stale labels; it does not remove `bug`, `documentation`, or any other label. Run it locally with a token that has `issues: write`:
+The script creates the labels if they are missing. It matches label names case-insensitively, so an existing `Internal` label is treated as `internal`. It adds the labels that match the report and removes only its own stale labels; it does not remove `bug`, `documentation`, or any other label. Run it locally with a token that has `issues: write`:
 
 ```bash
 python3 scripts/label_contributors.py --report contributor-report.json --scope all

@@ -114,6 +114,18 @@ class TestPlanChanges(unittest.TestCase):
         self.assertEqual(add, set())
         self.assertEqual(remove, set())
 
+    def test_existing_label_with_different_case_is_unchanged(self) -> None:
+        add, remove = labels.plan_changes(
+            {"Internal", "AI-Assisted", "bug"}, {"internal"}
+        )
+        self.assertEqual(add, set())
+        self.assertEqual(remove, {"AI-Assisted"})
+
+    def test_removes_case_variant_of_opposite_group(self) -> None:
+        add, remove = labels.plan_changes({"Internal"}, {"external", "ai-assisted"})
+        self.assertEqual(add, {"external", "ai-assisted"})
+        self.assertEqual(remove, {"Internal"})
+
 
 class TestSelectPulls(unittest.TestCase):
     def test_all_keeps_every_pull(self) -> None:

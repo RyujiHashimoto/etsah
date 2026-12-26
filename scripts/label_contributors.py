@@ -29,7 +29,7 @@ LABELS: dict[str, tuple[str, str]] = {
     "external": ("1d76db", "External contributor"),
     "ai-assisted": ("6f42c1", "Pull request discloses AI assistance"),
 }
-MANAGED_LABELS = frozenset(LABELS)
+MANAGED_KEYS = frozenset(name.casefold() for name in LABELS)
 GROUPS = frozenset({"internal", "external"})
 
 
@@ -153,8 +153,18 @@ def desired_labels(pull: Mapping[str, Any]) -> set[str]:
 
 def plan_changes(current: set[str], desired: set[str]) -> tuple[set[str], set[str]]:
     """Return labels to add and managed labels to remove."""
-    add = desired - current
-    remove = (MANAGED_LABELS - desired) & current
+    current_by_key = {name.casefold(): name for name in current}
+    desired_by_key = {name.casefold(): name for name in desired}
+    add = {
+        name
+        for key, name in desired_by_key.items()
+        if key not in current_by_key
+    }
+    remove = {
+        name
+        for key, name in current_by_key.items()
+        if key in MANAGED_KEYS and key not in desired_by_key
+    }
     return add, remove
 
 
